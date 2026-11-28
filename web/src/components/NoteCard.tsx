@@ -34,6 +34,22 @@ function PencilIcon() {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className="h-3 w-3"
+    >
+      <path d="M5 5l14 14M19 5 5 19" />
+    </svg>
+  );
+}
+
 function TrashIcon() {
   return (
     <svg
@@ -113,6 +129,23 @@ function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
     }
   }
 
+  async function removeGroup(group: Group) {
+    const remaining = note.groups.filter((entry) => entry.id !== group.id);
+    if (remaining.length === 0) {
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      const markers = remaining.map((entry) => `@${entry.name}`);
+      await onUpdate(note.id, `${note.content} ${markers.join(' ')}`);
+    } catch (cause) {
+      setError(failureOf(cause, 'Could not remove the group'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     setError(null);
     setBusy(true);
@@ -136,6 +169,7 @@ function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
     changeDraft,
     save,
     remove,
+    removeGroup,
     setConfirming,
   };
 }
@@ -274,9 +308,20 @@ export function NoteCard({ note, onUpdate, onDelete }: NoteCardProps) {
         {note.groups.map((group) => (
           <span
             key={group.id}
-            className="rounded-full bg-mark-tint px-2.5 py-1 text-xs font-medium text-mark-strong"
+            className="inline-flex items-center gap-1 rounded-full bg-mark-tint py-1 pr-1 pl-2.5 text-xs font-medium text-mark-strong"
           >
             @{group.name}
+            {editor.editing || note.groups.length < 2 ? null : (
+              <button
+                type="button"
+                disabled={editor.busy}
+                onClick={() => void editor.removeGroup(group)}
+                aria-label={`Remove group @${group.name}`}
+                className="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-mark/20 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <CloseIcon />
+              </button>
+            )}
           </span>
         ))}
 
