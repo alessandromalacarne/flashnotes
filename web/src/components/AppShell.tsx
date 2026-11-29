@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
+import { AccountMenu } from './AccountMenu';
 import { DemoBanner } from './DemoBanner';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -36,13 +37,7 @@ export function AppShell() {
           groups
         </NavLink>
         {user ? (
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="text-ink-faint transition-colors hover:text-ink"
-          >
-            sign out
-          </button>
+          <AccountMenu user={user} onSignOut={() => void handleSignOut()} />
         ) : (
           <Link
             to="/login"
