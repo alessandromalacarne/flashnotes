@@ -1,0 +1,115 @@
+export const en = {
+  nav: {
+    main: 'Main',
+    account: 'Account',
+    note: 'note',
+    groups: 'groups',
+    signIn: 'sign in',
+    signOut: 'sign out',
+    language: 'Language',
+    savedOnDevice: 'saved on this device',
+  },
+  action: {
+    signIn: 'sign in',
+    createAccount: 'create an account',
+    writeNote: 'write a note',
+  },
+  auth: {
+    email: 'Email',
+    password: 'Password',
+    somethingWentWrong: 'Something went wrong',
+  },
+  login: {
+    title: 'Sign in to flashnotes',
+    subtitle:
+      'Local notes stay on this device. Server sync is not available yet.',
+    submit: 'Sign in',
+    footerPrefix: 'New here?',
+  },
+  signup: {
+    title: 'Create your flashnotes',
+    subtitle: 'Notes save on this device. Server sync is not available yet.',
+    submit: 'Create account',
+    passwordHint: 'At least {{min}} characters.',
+    passwordTooShort: 'Use at least {{min}} characters',
+    footerPrefix: 'Already have an account?',
+  },
+  landing: {
+    tryFlashnotes: 'Try flashnotes',
+    eyebrow: 'notes · groups · zero friction',
+    heroTitle: 'Capture thoughts in seconds.',
+    heroSubtitle: 'Retrieve them by group later.',
+    heroBodyStart:
+      'flashnotes is a tiny inbox for your brain. Type a thought, end it with a',
+    groupMarker: '@group',
+    heroBodyEnd:
+      ', hit Shift+Enter. Find it later without sorting a single folder.',
+    saveNote: 'Saved on this device. Server sync is not available yet.',
+    browseGroups: 'browse your groups',
+    noFolders: 'No folders. No titles. No save button.',
+    featureOneTitle: 'Type. Shift+Enter. Done.',
+    featureOneBody:
+      'The composer is the whole app. One field, one shortcut, and the thought is out of your head.',
+    featureTwoTitle: 'Groups, not folders',
+    featureTwoBody:
+      'End a note with @home or @work. One thought can land in more than one group at once.',
+    featureThreeTitle: 'Plain text that lasts',
+    featureThreeBody:
+      'Bodies are stored without the markers. Export a group when you are ready to turn notes into writing.',
+    footerCapture: 'flashnotes — capture now, sort later.',
+    footerBuilt: 'built for people who think in fragments.',
+  },
+  composer: {
+    newNote: 'New note',
+    placeholder: "Write what's on your mind... and finish with a @group",
+    writeSomething: 'Write something before dumping',
+    couldNotSend: 'Could not send the note',
+    saved: 'note saved',
+    hintTouch: 'End with at least one @group',
+    hintDesktop: 'Shift+Enter sends · end with at least one @group',
+    submit: 'Note',
+  },
+  demo: {
+    label: 'Demo mode',
+    description:
+      'Demo mode: notes stay in this browser and are removed on sign out.',
+    reset: 'Reset',
+    cancel: 'Cancel',
+    resetData: 'Reset demo data',
+    failed: 'Could not reset the demo',
+  },
+  tryDemo: {
+    label: 'Try demo',
+    failed: 'Could not start the demo',
+  },
+  group: {
+    count_one: '{{count}} note',
+    count_other: '{{count}} notes',
+    cardLabel: '@{{name}} ({{notes}})',
+    delete: 'Delete group @{{name}}',
+  },
+  note: {
+    edit: 'Edit note',
+    save: 'Save',
+    cancel: 'Cancel',
+    confirmDelete: 'Confirm delete',
+    confirmQuestion: 'confirm?',
+    delete: 'Delete note',
+    updateFailed: 'Could not update the note',
+    deleteFailed: 'Could not delete the note',
+  },
+  groupsPage: {
+    title: 'groups',
+    loading: 'loading groups…',
+    empty: 'No groups yet.',
+    emptyTail: 'to create the first one.',
+    loadFailed: 'Could not load the groups',
+    deleteFailed: 'Could not delete the group',
+  },
+  groupNotesPage: {
+    loading: 'loading notes…',
+    empty: 'No notes with @{{group}} yet.',
+    emptyTail: 'to add the first one.',
+    loadFailed: 'Could not load the notes',
+  },
+} as const;
