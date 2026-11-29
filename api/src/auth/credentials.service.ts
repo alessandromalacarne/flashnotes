@@ -1,9 +1,10 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasher, SignInService } from '@nestjs/authentication';
 import type { User } from '@flashnotes/core';
 import { UsersRepository } from '../users/users.repository.js';
 import { LoginBackoffService } from './login-backoff.service.js';
@@ -20,6 +21,7 @@ export class CredentialsService {
     private readonly usersRepository: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly backoff: LoginBackoffService,
+    private readonly signInService: SignInService,
   ) {}
 
   async register(email: string, password: string): Promise<User> {
@@ -68,5 +70,21 @@ export class CredentialsService {
 
   findDemoUser(): Promise<User | null> {
     return this.usersRepository.findDemo();
+  }
+
+  async deleteAccount(userId: string): Promise<void> {
+    const user = await this.usersRepository.findById(userId);
+    if (!user) {
+      return;
+    }
+
+    // The demo is a single shared row: deleting it would break the feature
+    // for every visitor, so the route refuses it.
+    if (user.isDemo) {
+      throw new ForbiddenException('The demo account cannot be deleted');
+    }
+
+    await this.usersRepository.deleteWithRelations(userId);
+    await this.signInService.signOutEverywhere(userId);
   }
 }
