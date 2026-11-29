@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import {
   createNote,
@@ -11,6 +12,7 @@ import { Composer } from '../components/Composer';
 import { NoteCard } from '../components/NoteCard';
 
 function useGroupNotes(group: string) {
+  const { i18n } = useTranslation();
   const [notes, setNotes] = useState<Note[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +28,9 @@ function useGroupNotes(group: string) {
       .catch((cause: unknown) => {
         if (active) {
           setError(
-            cause instanceof Error ? cause.message : 'Could not load the notes',
+            cause instanceof Error
+              ? cause.message
+              : i18n.t('groupNotesPage.loadFailed'),
           );
         }
       });
@@ -34,7 +38,7 @@ function useGroupNotes(group: string) {
     return () => {
       active = false;
     };
-  }, [group]);
+  }, [group, i18n]);
 
   return { notes, error, setNotes };
 }
@@ -86,14 +90,11 @@ function useNoteActions(
 
 export function GroupNotesPage() {
   const { group = '' } = useParams();
+  const { t } = useTranslation();
   const { notes, error, setNotes } = useGroupNotes(group);
   const { create, update, remove } = useNoteActions(group, setNotes);
   const countLabel =
-    notes === null
-      ? null
-      : notes.length === 1
-        ? '1 note'
-        : `${notes.length} notes`;
+    notes === null ? null : t('group.count', { count: notes.length });
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-card sm:p-8">
@@ -116,18 +117,18 @@ export function GroupNotesPage() {
         </p>
       ) : notes === null ? (
         <p role="status" className="mt-4 text-sm text-ink-faint">
-          loading notes…
+          {t('groupNotesPage.loading')}
         </p>
       ) : notes.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">
-          No notes with @{group} yet.{' '}
+          {t('groupNotesPage.empty', { group })}{' '}
           <Link
             to="/app"
             className="text-mark-strong underline-offset-4 hover:underline"
           >
-            write a note
+            {t('action.writeNote')}
           </Link>{' '}
-          to add the first one.
+          {t('groupNotesPage.emptyTail')}
         </p>
       ) : (
         <ul className="mt-6 grid list-none gap-3">

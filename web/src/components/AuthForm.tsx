@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'mt-2 min-h-11 w-full rounded-xl border border-line bg-paper px-3 text-ink placeholder:text-ink-faint focus:border-mark-strong focus:outline-none disabled:opacity-60';
@@ -14,6 +15,7 @@ interface AuthFormProps {
 type Submit = (email: string, password: string) => Promise<void>;
 
 function useAuthForm(onSubmit: Submit) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,9 @@ function useAuthForm(onSubmit: Submit) {
     try {
       await onSubmit(email.trim(), password);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Something went wrong');
+      setError(
+        cause instanceof Error ? cause.message : t('auth.somethingWentWrong'),
+      );
     } finally {
       setBusy(false);
     }
@@ -57,10 +61,12 @@ function AuthFields({
   onEmail,
   onPassword,
 }: AuthFieldsProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <label htmlFor="email" className="text-sm text-ink-soft">
-        Email
+        {t('auth.email')}
       </label>
       <input
         id="email"
@@ -75,7 +81,7 @@ function AuthFields({
       />
 
       <label htmlFor="password" className="mt-5 block text-sm text-ink-soft">
-        Password
+        {t('auth.password')}
       </label>
       <input
         id="password"

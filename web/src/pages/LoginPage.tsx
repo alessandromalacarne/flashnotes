@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { returnTo } from '../auth/return-to';
@@ -7,17 +8,15 @@ import { TryDemoButton } from '../components/TryDemoButton';
 
 export function LoginPage() {
   const { signIn } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const from = returnTo(location.state);
 
   return (
-    <AuthShell
-      title="Sign in to flashnotes"
-      subtitle="Local notes stay on this device. Server sync is not available yet."
-    >
+    <AuthShell title={t('login.title')} subtitle={t('login.subtitle')}>
       <AuthForm
-        submitLabel="Sign in"
+        submitLabel={t('login.submit')}
         passwordAutoComplete="current-password"
         onSubmit={async (email, password) => {
           await signIn(email, password);
@@ -25,12 +24,12 @@ export function LoginPage() {
         }}
         footer={
           <>
-            New here?{' '}
+            {t('login.footerPrefix')}{' '}
             <Link
               to="/signup"
               className="text-mark-strong underline-offset-4 hover:underline"
             >
-              create an account
+              {t('action.createAccount')}
             </Link>
           </>
         }

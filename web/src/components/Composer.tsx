@@ -1,5 +1,6 @@
 import { MAX_NOTE_LENGTH, parseNote } from '@flashnotes/core';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { isSubmitShortcut, usesTouchPointer } from '../shortcuts';
 
 interface ComposerProps {
@@ -7,6 +8,7 @@ interface ComposerProps {
 }
 
 function useComposer(onSubmit: (content: string) => Promise<void>) {
+  const { t } = useTranslation();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -25,7 +27,7 @@ function useComposer(onSubmit: (content: string) => Promise<void>) {
   async function submit() {
     const content = value.trim();
     if (content.length === 0) {
-      setError('Write something before dumping');
+      setError(t('composer.writeSomething'));
       return;
     }
     const parsed = parseNote(content);
@@ -44,7 +46,7 @@ function useComposer(onSubmit: (content: string) => Promise<void>) {
       savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Could not send the note',
+        cause instanceof Error ? cause.message : t('composer.couldNotSend'),
       );
     } finally {
       setBusy(false);
@@ -61,6 +63,8 @@ interface ComposerFooterProps {
 }
 
 function ComposerFooter({ error, saved, busy }: ComposerFooterProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex min-h-16 items-center gap-4 border-t border-line px-4 py-3 sm:px-6">
       {error ? (
@@ -68,12 +72,14 @@ function ComposerFooter({ error, saved, busy }: ComposerFooterProps) {
           {error}
         </p>
       ) : saved ? (
-        <p className="animate-fade-in text-sm text-ink-soft">note saved</p>
+        <p className="animate-fade-in text-sm text-ink-soft">
+          {t('composer.saved')}
+        </p>
       ) : (
         <p className="text-sm text-ink-faint">
           {usesTouchPointer()
-            ? 'End with at least one @group'
-            : 'Shift+Enter sends · end with at least one @group'}
+            ? t('composer.hintTouch')
+            : t('composer.hintDesktop')}
         </p>
       )}
 
@@ -82,19 +88,20 @@ function ComposerFooter({ error, saved, busy }: ComposerFooterProps) {
         disabled={busy}
         className="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-full bg-mark px-6 font-semibold text-mark-contrast transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Note
+        {t('composer.submit')}
       </button>
     </div>
   );
 }
 
 export function Composer({ onSubmit }: ComposerProps) {
+  const { t } = useTranslation();
   const { value, error, saved, busy, change, submit } = useComposer(onSubmit);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   return (
     <form
-      aria-label="New note"
+      aria-label={t('composer.newNote')}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -111,8 +118,8 @@ export function Composer({ onSubmit }: ComposerProps) {
       <textarea
         ref={textareaRef}
         autoFocus
-        aria-label="New note"
-        placeholder="Write what's on your mind... and finish with a @group"
+        aria-label={t('composer.newNote')}
+        placeholder={t('composer.placeholder')}
         value={value}
         onChange={(event) => change(event.target.value)}
         onKeyDown={(event) => {
