@@ -510,6 +510,31 @@ describe('GroupNotesPage delete', () => {
   });
 });
 
+describe('GroupNotesPage remove group chip', () => {
+  it('drops the note from the list when its page group is removed', async () => {
+    const user = userEvent.setup();
+    mockedUpdateNote.mockResolvedValue({
+      id: 'note-2',
+      content: 'fix the sink',
+      createdAt: '2026-10-13T09:30:00.000Z',
+      groups: [{ id: 'group-2', name: 'errands' }],
+    });
+    renderPage();
+    const [, second] = await findCards();
+
+    await user.click(
+      within(second!).getByRole('button', { name: 'Remove group @home' }),
+    );
+
+    expect(mockedUpdateNote).toHaveBeenCalledWith(
+      'note-2',
+      'fix the sink @errands',
+    );
+    expect(screen.queryByText('fix the sink')).not.toBeInTheDocument();
+    expect(screen.getByText('1 note')).toBeInTheDocument();
+  });
+});
+
 describe('GroupNotesPage delete errors', () => {
   it('keeps the note and shows the API error when the delete fails', async () => {
     const user = userEvent.setup();
