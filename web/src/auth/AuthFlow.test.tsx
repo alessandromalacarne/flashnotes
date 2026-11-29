@@ -171,7 +171,8 @@ describe('signing out', () => {
     renderApp('/app');
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'sign out' }));
+    await user.click(await screen.findByRole('button', { name: 'account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'sign out' }));
 
     expect(mockedSignOut).toHaveBeenCalled();
     expect(
