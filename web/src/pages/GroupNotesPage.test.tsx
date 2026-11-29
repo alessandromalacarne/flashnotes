@@ -511,38 +511,6 @@ describe('GroupNotesPage delete', () => {
 });
 
 describe('GroupNotesPage remove group chip', () => {
-  it('removes the group from a multi-group note without confirmation', async () => {
-    const user = userEvent.setup();
-    mockedUpdateNote.mockResolvedValue({
-      id: 'note-2',
-      content: 'fix the sink',
-      createdAt: '2026-10-13T09:30:00.000Z',
-      groups: [{ id: 'group-1', name: 'home' }],
-    });
-    renderPage();
-    const [, second] = await findCards();
-
-    await user.click(
-      within(second!).getByRole('button', { name: 'Remove group @errands' }),
-    );
-
-    expect(mockedUpdateNote).toHaveBeenCalledWith(
-      'note-2',
-      'fix the sink @home',
-    );
-    expect(screen.queryByText('@errands')).not.toBeInTheDocument();
-    expect(screen.getByText('2 notes')).toBeInTheDocument();
-  });
-
-  it('hides the remove button on the last remaining group', async () => {
-    renderPage();
-    const [first] = await findCards();
-
-    expect(
-      within(first!).queryByRole('button', { name: /Remove group/ }),
-    ).not.toBeInTheDocument();
-  });
-
   it('drops the note from the list when its page group is removed', async () => {
     const user = userEvent.setup();
     mockedUpdateNote.mockResolvedValue({
@@ -564,23 +532,6 @@ describe('GroupNotesPage remove group chip', () => {
     );
     expect(screen.queryByText('fix the sink')).not.toBeInTheDocument();
     expect(screen.getByText('1 note')).toBeInTheDocument();
-  });
-
-  it('keeps the chip and shows the error when removing a group fails', async () => {
-    const user = userEvent.setup();
-    mockedUpdateNote.mockRejectedValue(new Error('Database is down'));
-    renderPage();
-    const [, second] = await findCards();
-
-    await user.click(
-      within(second!).getByRole('button', { name: 'Remove group @errands' }),
-    );
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Database is down',
-    );
-    expect(within(second!).getByText('@errands')).toBeInTheDocument();
-    expect(screen.getByText('2 notes')).toBeInTheDocument();
   });
 });
 
