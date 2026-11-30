@@ -24,3 +24,17 @@ export function workerDatabaseUrl(workerId: string | number): string {
   url.pathname = `/${workerDatabaseName(workerId)}`;
   return url.toString();
 }
+
+export function adminDatabaseUrl(): string {
+  const url = new URL(TEST_DATABASE_URL);
+  url.pathname = '/postgres';
+  return url.toString();
+}
+
+// The databases this run owns: teardown drops exactly these, never the base
+// database or stale leftovers from runs with a different worker count.
+export function workerDatabaseNames(): string[] {
+  return Array.from({ length: E2E_MAX_WORKERS }, (_, i) =>
+    workerDatabaseName(i + 1),
+  );
+}

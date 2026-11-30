@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import {
   E2E_MAX_WORKERS,
-  TEST_DATABASE_URL,
+  adminDatabaseUrl,
   workerDatabaseName,
+  workerDatabaseNames,
   workerDatabaseUrl,
 } from './e2e-db.js';
 
@@ -15,14 +16,8 @@ const prismaCli = createRequire(import.meta.url).resolve(
   'prisma/build/index.js',
 );
 
-function adminUrl(): string {
-  const url = new URL(TEST_DATABASE_URL);
-  url.pathname = '/postgres';
-  return url.toString();
-}
-
-export default async function setup(): Promise<void> {
-  const client = new Client({ connectionString: adminUrl() });
+export default async function setup(): Promise<() => Promise<void>> {
+  const client = new Client({ connectionString: adminDatabaseUrl() });
   await client.connect();
   try {
     for (let worker = 1; worker <= E2E_MAX_WORKERS; worker++) {
@@ -45,5 +40,23 @@ export default async function setup(): Promise<void> {
       env: { ...process.env, DATABASE_URL: workerDatabaseUrl(worker) },
       stdio: 'inherit',
     });
+  }
+
+  return teardown;
+}
+
+// Drops exactly the databases this run provisioned. `WITH (FORCE)`
+// terminates any connections the fork workers left behind. Stale databases
+// from runs with a different worker count are left alone; `pg.sh reset`
+// removes those.
+async function teardown(): Promise<void> {
+  const client = new Client({ connectionString: adminDatabaseUrl() });
+  await client.connect();
+  try {
+    for (const name of workerDatabaseNames()) {
+      await client.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+    }
+  } finally {
+    await client.end();
   }
 }
