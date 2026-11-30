@@ -5,6 +5,37 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Added
+
+* **web:** add i18n support to the website ([dd43392](https://github.com/alessandromalacarne/flashnotes/commit/dd433921fdc86d12d3a3f9cfcfdf1ee780e0da0a))
+* **web:** set up i18next with an English dictionary ([1c6bb5c](https://github.com/alessandromalacarne/flashnotes/commit/1c6bb5c01cb5a538629924b9e077a6342d08c602))
+* **web:** translate UI copy through i18next ([d19ba94](https://github.com/alessandromalacarne/flashnotes/commit/d19ba94b50b13aea74df377727680a1d52bf8464))
+
+
+### Fixed
+
+* **web:** repair the merged NoteCard editor hooks ([a983a22](https://github.com/alessandromalacarne/flashnotes/commit/a983a22e4f7c1ca2fe06193a292e4b648a943ea6))
+
+## [0.2.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.1.0...v0.2.0) (2026-11-29)
+
+
+### Added
+
+* **web:** remove a group from a note via its chip ([001b9df](https://github.com/alessandromalacarne/flashnotes/commit/001b9df03b5eb2fc7be842165afbb24edd1c6eb6))
+* **web:** remove a group from a note via its chip ([94d6fa0](https://github.com/alessandromalacarne/flashnotes/commit/94d6fa06cd92482c94dfb7c4f97e651156486140))
+
+
+### Changed
+
+* **web:** apply the new theme to pages ([24567fa](https://github.com/alessandromalacarne/flashnotes/commit/24567faf8b28d8cde2647f691aabb8dc6028231b))
+* **web:** migrate the app to the soft precision theme ([66e4e29](https://github.com/alessandromalacarne/flashnotes/commit/66e4e2979921466dc55065ee46c4bf333a3344a0))
+* **web:** remap theme tokens to the soft precision palette ([93b8bf8](https://github.com/alessandromalacarne/flashnotes/commit/93b8bf8cd63a65e752ea28e002ab5e0cac5e6c94))
+* **web:** restyle shared components with the new tokens ([f9a8806](https://github.com/alessandromalacarne/flashnotes/commit/f9a880642989deb26e6db96e544778b9ece34787))
+* **web:** split note mutations from the editor state ([182e05d](https://github.com/alessandromalacarne/flashnotes/commit/182e05db05e0d68c55cd2573ffd16803d65b71f6))
+
 ## [Unreleased]
 
 ## [0.1.0] - 2026-11-27

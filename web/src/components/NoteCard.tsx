@@ -1,12 +1,8 @@
 import { extractGroups } from '@flashnotes/core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Group, Note } from '../local/store';
 import { isSubmitShortcut } from '../shortcuts';
-
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 const iconButtonClass =
   'flex h-10 w-10 items-center justify-center rounded-full text-ink-faint transition-[color,opacity,background-color] hover:bg-paper focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 disabled:cursor-not-allowed disabled:opacity-50';
@@ -30,6 +26,22 @@ function PencilIcon() {
     >
       <path d="M4 20h4L18.5 9.5a2.828 2.828 0 0 0-4-4L4 16v4Z" />
       <path d="M13.5 6.5 17.5 10.5" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className="h-3 w-3"
+    >
+      <path d="M5 5l14 14M19 5 5 19" />
     </svg>
   );
 }
@@ -75,53 +87,97 @@ function withCurrentGroups(content: string, groups: Group[]): string {
   return [content, ...missing].filter((part) => part.length > 0).join(' ');
 }
 
-function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
-  const [draft, setDraft] = useState(note.content);
-  const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+function withoutGroup(note: Note, group: Group): string | null {
+  const remaining = note.groups.filter((entry) => entry.id !== group.id);
+  if (remaining.length === 0) {
+    return null;
+  }
+
+  return `${note.content} ${remaining.map((entry) => `@${entry.name}`).join(' ')}`;
+}
+
+// Busy and error state for the mutations of a note; `run` clears the previous
+// error and reports whether the action landed.
+function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function startEditing() {
-    setDraft(note.content);
-    setError(null);
-    setEditing(true);
-  }
-
-  function cancelEditing() {
-    setEditing(false);
-    setError(null);
-  }
-
-  function changeDraft(value: string) {
-    setDraft(value);
-    if (error) {
-      setError(null);
-    }
-  }
-
-  async function save() {
+  async function run(
+    action: () => Promise<void>,
+    fallback: string,
+  ): Promise<boolean> {
     setError(null);
     setBusy(true);
     try {
-      await onUpdate(note.id, withCurrentGroups(draft.trim(), note.groups));
-      setEditing(false);
+      await action();
+      return true;
     } catch (cause) {
-      setError(failureOf(cause, 'Could not update the note'));
+      setError(failureOf(cause, fallback));
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function remove() {
+  function clearError() {
     setError(null);
-    setBusy(true);
-    try {
-      await onDelete(note.id);
-    } catch (cause) {
+  }
+
+  function save(content: string) {
+    return run(() => onUpdate(note.id, content), t('note.updateFailed'));
+  }
+
+  function removeGroup(group: Group) {
+    const content = withoutGroup(note, group);
+    if (content === null) {
+      return Promise.resolve(false);
+    }
+
+    return run(() => onUpdate(note.id, content), t('note.removeGroupFailed'));
+  }
+
+  function remove() {
+    return run(() => onDelete(note.id), t('note.deleteFailed'));
+  }
+
+  return { busy, error, clearError, save, removeGroup, remove };
+}
+
+function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
+  const mutations = useNoteMutations({ note, onUpdate, onDelete });
+  const [draft, setDraft] = useState(note.content);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  function startEditing() {
+    setDraft(note.content);
+    mutations.clearError();
+    setEditing(true);
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    mutations.clearError();
+  }
+
+  function changeDraft(value: string) {
+    setDraft(value);
+    mutations.clearError();
+  }
+
+  async function save() {
+    const saved = await mutations.save(
+      withCurrentGroups(draft.trim(), note.groups),
+    );
+    if (saved) {
+      setEditing(false);
+    }
+  }
+
+  async function remove() {
+    if (!(await mutations.remove())) {
       setConfirming(false);
-      setError(failureOf(cause, 'Could not delete the note'));
-      setBusy(false);
     }
   }
 
@@ -129,13 +185,14 @@ function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
     draft,
     editing,
     confirming,
-    busy,
-    error,
+    busy: mutations.busy,
+    error: mutations.error,
     startEditing,
     cancelEditing,
     changeDraft,
     save,
     remove,
+    removeGroup: mutations.removeGroup,
     setConfirming,
   };
 }
@@ -153,13 +210,15 @@ function EditForm({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <textarea
         autoFocus
         rows={3}
         disabled={busy}
-        aria-label="Edit note"
+        aria-label={t('note.edit')}
         value={draft}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -181,7 +240,7 @@ function EditForm({
           onClick={onSave}
           className={solidButtonClass}
         >
-          Save
+          {t('note.save')}
         </button>
         <button
           type="button"
@@ -189,7 +248,7 @@ function EditForm({
           onClick={onCancel}
           className={ghostButtonClass}
         >
-          Cancel
+          {t('note.cancel')}
         </button>
       </div>
     </>
@@ -209,12 +268,14 @@ function NoteActions({
   onConfirming: (value: boolean) => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <button
         type="button"
         onClick={onEdit}
-        aria-label="Edit note"
+        aria-label={t('note.edit')}
         className={`${iconButtonClass} hover:text-ink`}
       >
         <PencilIcon />
@@ -224,18 +285,18 @@ function NoteActions({
         <button
           type="button"
           disabled={busy}
-          aria-label="Confirm delete"
+          aria-label={t('note.confirmDelete')}
           onBlur={() => onConfirming(false)}
           onClick={onDelete}
           className="inline-flex min-h-10 items-center rounded-full bg-danger-tint px-3 text-xs font-medium text-danger transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          confirm?
+          {t('note.confirmQuestion')}
         </button>
       ) : (
         <button
           type="button"
           onClick={() => onConfirming(true)}
-          aria-label="Delete note"
+          aria-label={t('note.delete')}
           className={`${iconButtonClass} hover:text-danger`}
         >
           <TrashIcon />
@@ -245,8 +306,46 @@ function NoteActions({
   );
 }
 
+function GroupChip({
+  group,
+  removable,
+  busy,
+  onRemove,
+}: {
+  group: Group;
+  removable: boolean;
+  busy: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-mark-tint py-1 pr-1 pl-2.5 text-xs font-medium text-mark-strong">
+      @{group.name}
+      {removable ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onRemove}
+          aria-label={`Remove group @${group.name}`}
+          className="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-mark/20 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <CloseIcon />
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
 export function NoteCard({ note, onUpdate, onDelete }: NoteCardProps) {
+  const { i18n } = useTranslation();
   const editor = useNoteEditor({ note, onUpdate, onDelete });
+  const dateFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    [i18n.resolvedLanguage],
+  );
 
   return (
     <li className="group rounded-xl border border-line bg-surface-raised p-5 shadow-card">
@@ -272,12 +371,13 @@ export function NoteCard({ note, onUpdate, onDelete }: NoteCardProps) {
 
       <footer className="mt-3 flex flex-wrap items-center gap-2">
         {note.groups.map((group) => (
-          <span
+          <GroupChip
             key={group.id}
-            className="rounded-full bg-mark-tint px-2.5 py-1 text-xs font-medium text-mark-strong"
-          >
-            @{group.name}
-          </span>
+            group={group}
+            busy={editor.busy}
+            removable={!editor.editing && note.groups.length > 1}
+            onRemove={() => void editor.removeGroup(group)}
+          />
         ))}
 
         <div className="ml-auto flex items-center gap-1">
