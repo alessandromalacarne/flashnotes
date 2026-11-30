@@ -99,6 +99,7 @@ function withoutGroup(note: Note, group: Group): string | null {
 // Busy and error state for the mutations of a note; `run` clears the previous
 // error and reports whether the action landed.
 function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,7 +125,7 @@ function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
   }
 
   function save(content: string) {
-    return run(() => onUpdate(note.id, content), 'Could not update the note');
+    return run(() => onUpdate(note.id, content), t('note.updateFailed'));
   }
 
   function removeGroup(group: Group) {
@@ -133,18 +134,18 @@ function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
       return Promise.resolve(false);
     }
 
-    return run(() => onUpdate(note.id, content), 'Could not remove the group');
+    return run(() => onUpdate(note.id, content), t('note.removeGroupFailed'));
   }
 
   function remove() {
-    return run(() => onDelete(note.id), 'Could not delete the note');
+    return run(() => onDelete(note.id), t('note.deleteFailed'));
   }
 
   return { busy, error, clearError, save, removeGroup, remove };
 }
 
 function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
-  const { t } = useTranslation();
+  const mutations = useNoteMutations({ note, onUpdate, onDelete });
   const [draft, setDraft] = useState(note.content);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -171,18 +172,12 @@ function useNoteEditor({ note, onUpdate, onDelete }: NoteCardProps) {
     );
     if (saved) {
       setEditing(false);
-    } catch (cause) {
-      setError(failureOf(cause, t('note.updateFailed')));
-    } finally {
-      setBusy(false);
     }
   }
 
   async function remove() {
     if (!(await mutations.remove())) {
       setConfirming(false);
-      setError(failureOf(cause, t('note.deleteFailed')));
-      setBusy(false);
     }
   }
 

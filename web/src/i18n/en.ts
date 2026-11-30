@@ -96,6 +96,7 @@ export const en = {
     confirmQuestion: 'confirm?',
     delete: 'Delete note',
     updateFailed: 'Could not update the note',
+    removeGroupFailed: 'Could not remove the group',
     deleteFailed: 'Could not delete the note',
   },
   groupsPage: {
