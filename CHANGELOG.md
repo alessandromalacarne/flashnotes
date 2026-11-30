@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Added
+
+* **web:** add i18n support to the website ([dd43392](https://github.com/alessandromalacarne/flashnotes/commit/dd433921fdc86d12d3a3f9cfcfdf1ee780e0da0a))
+* **web:** set up i18next with an English dictionary ([1c6bb5c](https://github.com/alessandromalacarne/flashnotes/commit/1c6bb5c01cb5a538629924b9e077a6342d08c602))
+* **web:** translate UI copy through i18next ([d19ba94](https://github.com/alessandromalacarne/flashnotes/commit/d19ba94b50b13aea74df377727680a1d52bf8464))
+
+
+### Fixed
+
+* **web:** repair the merged NoteCard editor hooks ([a983a22](https://github.com/alessandromalacarne/flashnotes/commit/a983a22e4f7c1ca2fe06193a292e4b648a943ea6))
+
 ## [0.2.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.1.0...v0.2.0) (2026-11-29)
 
 
