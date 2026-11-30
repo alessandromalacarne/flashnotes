@@ -126,4 +126,16 @@ describe('sync payload size', () => {
 
     await push(agent, notes).expect(400);
   });
+
+  it('keeps the default limit on routes that are not sync', async () => {
+    const oversized = {
+      email: `${'x'.repeat(150_000)}@example.com`,
+      password: 'correct horse battery',
+    };
+
+    await request(app.getHttpServer())
+      .post('/auth/sign-up')
+      .send(oversized)
+      .expect(413);
+  });
 });
