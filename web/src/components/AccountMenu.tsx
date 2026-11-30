@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '../api';
+import { ThemeToggle } from './ThemeToggle';
 
 interface AccountMenuProps {
   user: User;
@@ -46,6 +47,7 @@ export function AccountMenu({ user, onSignOut }: AccountMenuProps) {
           <div className="max-w-56 truncate px-2 py-1.5 text-xs text-ink-faint">
             {user.email}
           </div>
+          <ThemeToggle />
           <button
             type="button"
             role="menuitem"
