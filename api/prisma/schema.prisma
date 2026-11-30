@@ -36,4 +36,33 @@ model User {
 
   notes        Note[]
   groups       Group[]
+  syncNotes    SyncNote[]
+  syncState    SyncState?
+}
+
+// The sync store is deliberately separate from Note/Group: it holds the
+// device-generated state used by /sync and never reads or writes the legacy
+// server notes. Group names live in `groups` because a group only exists while
+// a live note references it.
+model SyncNote {
+  userId    String
+  id        String
+  content   String
+  groups    String[]
+  createdAt DateTime
+  updatedAt DateTime
+  deletedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@index([userId, updatedAt])
+}
+
+model SyncState {
+  userId    String   @id
+  revision  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
