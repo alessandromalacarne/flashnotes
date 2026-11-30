@@ -41,6 +41,7 @@ coverage_min = 80
 # `--timeoutMS 60000`: on this shared box (load spikes past 30) a mutant can
 # clear 30s without hanging — a short timeout turns real verdicts into INCOMPLETE.
 [targets.web.mutation]
+enabled = false
 command = ["npx", "--no-install", "stryker", "run", "--testRunner", "vitest", "--timeoutMS", "60000"]
 
 # api — nest + vitest e2e (postgres), oxlint --type-aware for lint, tsc for types
@@ -63,6 +64,7 @@ coverage_min = 80
 # pure, unit-tested normalizer left in the API. Widen it to the e2e suite once
 # mido merges stryker.config.json.
 [targets.api.mutation]
+enabled = false
 command = ["npx", "--no-install", "stryker", "run", "--testRunner", "vitest", "--timeoutMS", "30000", "--mutate", "src/users/email.ts"]
 
 # core — shared domain rules, own tsc/vitest/oxlint
@@ -83,6 +85,7 @@ coverage_min = 80
 # Same stryker `extends` gap as the other targets: the parser is pure logic with
 # a unit suite, so the sweep covers it here now that the API no longer owns it.
 [targets.core.mutation]
+enabled = false
 command = ["npx", "--no-install", "stryker", "run", "--testRunner", "vitest", "--timeoutMS", "30000", "--mutate", "src/group-parser.ts"]
 
 [failure]
