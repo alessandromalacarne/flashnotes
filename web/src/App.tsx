@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthProvider';
 import { PublicOnly } from './auth/PublicOnly';
@@ -10,6 +12,20 @@ import { LoginPage } from './pages/LoginPage';
 import { SignUpPage } from './pages/SignUpPage';
 
 function App() {
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    const syncDocumentLanguage = () => {
+      document.documentElement.lang = i18n.resolvedLanguage ?? 'en';
+    };
+
+    syncDocumentLanguage();
+    i18n.on('languageChanged', syncDocumentLanguage);
+    return () => {
+      i18n.off('languageChanged', syncDocumentLanguage);
+    };
+  }, [i18n]);
+
   return (
     <AuthProvider>
       <Routes>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { GroupWithCount } from '../local/store';
 
@@ -26,11 +27,12 @@ function TrashIcon() {
 }
 
 export function GroupCard({ group, onDelete }: GroupCardProps) {
-  const notes = group.count === 1 ? '1 note' : `${group.count} notes`;
+  const { t } = useTranslation();
+  const notes = t('group.count', { count: group.count });
 
   return (
     <li
-      aria-label={`@${group.name} (${notes})`}
+      aria-label={t('group.cardLabel', { name: group.name, notes })}
       className="group flex w-40 flex-col items-center justify-self-center gap-3 rounded-xl border border-transparent p-4 transition-colors hover:bg-surface-raised focus-within:bg-surface-raised"
     >
       <Link
@@ -55,7 +57,7 @@ export function GroupCard({ group, onDelete }: GroupCardProps) {
       <button
         type="button"
         onClick={() => onDelete(group.id)}
-        aria-label={`Delete group @${group.name}`}
+        aria-label={t('group.delete', { name: group.name })}
         className="flex h-10 w-10 items-center justify-center rounded-full text-ink-faint opacity-0 transition-[color,opacity,background-color] hover:bg-paper hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
       >
         <TrashIcon />

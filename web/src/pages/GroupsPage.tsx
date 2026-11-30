@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { listGroups, deleteGroup, type GroupWithCount } from '../local/store';
 import { GroupCard } from '../components/GroupCard';
 
 function useGroupList() {
+  const { i18n } = useTranslation();
   const [groups, setGroups] = useState<GroupWithCount[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +23,7 @@ function useGroupList() {
           setError(
             cause instanceof Error
               ? cause.message
-              : 'Could not load the groups',
+              : i18n.t('groupsPage.loadFailed'),
           );
         }
       });
@@ -29,12 +31,13 @@ function useGroupList() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [i18n]);
 
   return { groups, error, setGroups, setError };
 }
 
 function useGroups() {
+  const { t } = useTranslation();
   const { groups, error, setGroups, setError } = useGroupList();
 
   async function remove(id: string) {
@@ -46,7 +49,7 @@ function useGroups() {
       setError(null);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Could not delete the group',
+        cause instanceof Error ? cause.message : t('groupsPage.deleteFailed'),
       );
     }
   }
@@ -55,12 +58,13 @@ function useGroups() {
 }
 
 export function GroupsPage() {
+  const { t } = useTranslation();
   const { groups, error, remove } = useGroups();
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-card sm:p-8">
       <h1 className="text-sm font-medium tracking-widest text-ink-faint uppercase">
-        groups
+        {t('groupsPage.title')}
       </h1>
 
       {error ? (
@@ -71,18 +75,18 @@ export function GroupsPage() {
 
       {groups === null ? (
         <p role="status" className="mt-4 text-sm text-ink-faint">
-          loading groups…
+          {t('groupsPage.loading')}
         </p>
       ) : groups.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">
-          No groups yet.{' '}
+          {t('groupsPage.empty')}{' '}
           <Link
             to="/app"
             className="text-mark-strong underline-offset-4 hover:underline"
           >
-            write a note
+            {t('action.writeNote')}
           </Link>{' '}
-          to create the first one.
+          {t('groupsPage.emptyTail')}
         </p>
       ) : (
         <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">

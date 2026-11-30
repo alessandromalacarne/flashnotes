@@ -1,12 +1,8 @@
 import { extractGroups } from '@flashnotes/core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Group, Note } from '../local/store';
 import { isSubmitShortcut } from '../shortcuts';
-
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 const iconButtonClass =
   'flex h-10 w-10 items-center justify-center rounded-full text-ink-faint transition-[color,opacity,background-color] hover:bg-paper focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 disabled:cursor-not-allowed disabled:opacity-50';
@@ -103,6 +99,7 @@ function withoutGroup(note: Note, group: Group): string | null {
 // Busy and error state for the mutations of a note; `run` clears the previous
 // error and reports whether the action landed.
 function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +125,7 @@ function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
   }
 
   function save(content: string) {
-    return run(() => onUpdate(note.id, content), 'Could not update the note');
+    return run(() => onUpdate(note.id, content), t('note.updateFailed'));
   }
 
   function removeGroup(group: Group) {
@@ -137,11 +134,11 @@ function useNoteMutations({ note, onUpdate, onDelete }: NoteCardProps) {
       return Promise.resolve(false);
     }
 
-    return run(() => onUpdate(note.id, content), 'Could not remove the group');
+    return run(() => onUpdate(note.id, content), t('note.removeGroupFailed'));
   }
 
   function remove() {
-    return run(() => onDelete(note.id), 'Could not delete the note');
+    return run(() => onDelete(note.id), t('note.deleteFailed'));
   }
 
   return { busy, error, clearError, save, removeGroup, remove };
@@ -213,13 +210,15 @@ function EditForm({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <textarea
         autoFocus
         rows={3}
         disabled={busy}
-        aria-label="Edit note"
+        aria-label={t('note.edit')}
         value={draft}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -241,7 +240,7 @@ function EditForm({
           onClick={onSave}
           className={solidButtonClass}
         >
-          Save
+          {t('note.save')}
         </button>
         <button
           type="button"
@@ -249,7 +248,7 @@ function EditForm({
           onClick={onCancel}
           className={ghostButtonClass}
         >
-          Cancel
+          {t('note.cancel')}
         </button>
       </div>
     </>
@@ -269,12 +268,14 @@ function NoteActions({
   onConfirming: (value: boolean) => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <button
         type="button"
         onClick={onEdit}
-        aria-label="Edit note"
+        aria-label={t('note.edit')}
         className={`${iconButtonClass} hover:text-ink`}
       >
         <PencilIcon />
@@ -284,18 +285,18 @@ function NoteActions({
         <button
           type="button"
           disabled={busy}
-          aria-label="Confirm delete"
+          aria-label={t('note.confirmDelete')}
           onBlur={() => onConfirming(false)}
           onClick={onDelete}
           className="inline-flex min-h-10 items-center rounded-full bg-danger-tint px-3 text-xs font-medium text-danger transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          confirm?
+          {t('note.confirmQuestion')}
         </button>
       ) : (
         <button
           type="button"
           onClick={() => onConfirming(true)}
-          aria-label="Delete note"
+          aria-label={t('note.delete')}
           className={`${iconButtonClass} hover:text-danger`}
         >
           <TrashIcon />
@@ -335,7 +336,16 @@ function GroupChip({
 }
 
 export function NoteCard({ note, onUpdate, onDelete }: NoteCardProps) {
+  const { i18n } = useTranslation();
   const editor = useNoteEditor({ note, onUpdate, onDelete });
+  const dateFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    [i18n.resolvedLanguage],
+  );
 
   return (
     <li className="group rounded-xl border border-line bg-surface-raised p-5 shadow-card">
