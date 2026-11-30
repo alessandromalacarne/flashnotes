@@ -113,7 +113,7 @@ Feature modules under `api/src/<feature>/`, each with `*.module.ts`, `*.controll
 ## Testing
 
 - Vitest everywhere, with `globals: true`. There is no Jest.
-- API unit specs are co-located (`src/auth/session.store.spec.ts`). API e2e lives in `api/test/*.e2e-spec.ts`, runs in parallel against per-worker databases (`flashnotes_test_<poolId>`, provisioned and migrated in global setup), with the base URL overridable via `TEST_DATABASE_URL`.
+- API unit specs are co-located (`src/auth/session.store.spec.ts`). API e2e lives in `api/test/*.e2e-spec.ts`, runs in parallel against per-worker databases (`flashnotes_test_<poolId>`, provisioned and migrated in global setup, dropped in teardown), with the base URL overridable via `TEST_DATABASE_URL`.
 - Core specs are co-located in `core/src/*.spec.ts` and run with the package's own Vitest config.
 - Web tests are co-located (`*.test.ts`, `*.test.tsx`, `*.spec.ts`), jsdom + Testing Library; setup in `src/test/setup.ts`.
 - Test observable behavior and error paths. Repo convention keeps `test(...)` commits separate from `feat(...)` commits.
