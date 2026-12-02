@@ -36,7 +36,13 @@ export function mergeNotes(
     }
   }
 
-  return { notes: [...byId.values()].sort(byNewest), changed };
+  return { notes: sortNotes([...byId.values()]), changed };
+}
+
+// The sync API returns notes newest first; keep that rule in one place so a
+// read and a push cannot answer with different orders.
+export function sortNotes(notes: SyncNote[]): SyncNote[] {
+  return [...notes].sort(byNewest);
 }
 
 // Positive when `right` wins.

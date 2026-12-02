@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { mergeNotes } from './sync.merge.js';
+import { mergeNotes, sortNotes } from './sync.merge.js';
 import type { SyncNote, SyncState } from './sync.types.js';
 
 const NOTE_FIELDS = {
@@ -24,14 +24,13 @@ export class SyncRepository {
       }),
       this.prisma.syncNote.findMany({
         where: { userId },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: NOTE_FIELDS,
       }),
     ]);
 
     return {
       revision: state?.revision ?? 0,
-      notes,
+      notes: sortNotes(notes),
     };
   }
 
@@ -51,7 +50,6 @@ export class SyncRepository {
 
       const stored = await tx.syncNote.findMany({
         where: { userId },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: NOTE_FIELDS,
       });
       const { notes, changed } = mergeNotes(stored, incoming);
