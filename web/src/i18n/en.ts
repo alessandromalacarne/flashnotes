@@ -99,6 +99,12 @@ export const en = {
     removeGroupFailed: 'Could not remove the group',
     deleteFailed: 'Could not delete the note',
   },
+  account: {
+    delete: 'delete account',
+    confirmDelete: 'Confirm delete',
+    cancel: 'Cancel',
+    deleteFailed: 'Could not delete the account',
+  },
   groupsPage: {
     title: 'groups',
     loading: 'loading groups…',

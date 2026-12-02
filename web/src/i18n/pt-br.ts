@@ -101,6 +101,12 @@ export const ptBR = {
     removeGroupFailed: 'Não foi possível remover o grupo',
     deleteFailed: 'Não foi possível excluir a nota',
   },
+  account: {
+    delete: 'excluir conta',
+    confirmDelete: 'Confirmar exclusão',
+    cancel: 'Cancelar',
+    deleteFailed: 'Não foi possível excluir a conta',
+  },
   groupsPage: {
     title: 'grupos',
     loading: 'carregando grupos…',
