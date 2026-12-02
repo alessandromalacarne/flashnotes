@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { mergeNotes, type SyncNote, type SyncState } from './sync.merge.js';
 
-interface StoredNote {
-  id: string;
-  content: string;
-  groups: string[];
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
-}
+const NOTE_FIELDS = {
+  id: true,
+  content: true,
+  groups: true,
+  createdAt: true,
+  updatedAt: true,
+  deletedAt: true,
+} as const;
 
 @Injectable()
 export class SyncRepository {
@@ -24,12 +24,13 @@ export class SyncRepository {
       this.prisma.syncNote.findMany({
         where: { userId },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: NOTE_FIELDS,
       }),
     ]);
 
     return {
       revision: state?.revision ?? 0,
-      notes: notes.map(toSyncNote),
+      notes,
     };
   }
 
@@ -50,8 +51,9 @@ export class SyncRepository {
       const stored = await tx.syncNote.findMany({
         where: { userId },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: NOTE_FIELDS,
       });
-      const { notes, changed } = mergeNotes(stored.map(toSyncNote), incoming);
+      const { notes, changed } = mergeNotes(stored, incoming);
       const revision = state?.revision ?? 0;
 
       if (changed.length === 0) {
@@ -80,15 +82,4 @@ export class SyncRepository {
       return { revision: revision + 1, notes };
     });
   }
-}
-
-function toSyncNote(note: StoredNote): SyncNote {
-  return {
-    id: note.id,
-    content: note.content,
-    groups: note.groups,
-    createdAt: note.createdAt,
-    updatedAt: note.updatedAt,
-    deletedAt: note.deletedAt,
-  };
 }
