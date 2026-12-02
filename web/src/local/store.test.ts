@@ -1,20 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
-class FakeWorker {
-  static instances: FakeWorker[] = [];
+class FakePort {
   onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null = null;
-  onerror: ((event: Event) => void) | null = null;
   readonly posted: WorkerRequest[] = [];
-  readonly url: URL;
-  readonly options: WorkerOptions;
   failPost = false;
-
-  constructor(url: URL, options: WorkerOptions) {
-    this.url = url;
-    this.options = options;
-    FakeWorker.instances.push(this);
-  }
 
   postMessage(message: WorkerRequest): void {
     if (this.failPost) {
@@ -25,6 +15,28 @@ class FakeWorker {
 
   respond(response: WorkerResponse): void {
     this.onmessage?.({ data: response } as MessageEvent<WorkerResponse>);
+  }
+}
+
+class FakeWorker {
+  static instances: FakeWorker[] = [];
+  onerror: ((event: Event) => void) | null = null;
+  readonly port = new FakePort();
+  readonly url: URL;
+  readonly options: WorkerOptions;
+
+  constructor(url: URL, options: WorkerOptions) {
+    this.url = url;
+    this.options = options;
+    FakeWorker.instances.push(this);
+  }
+
+  get posted(): WorkerRequest[] {
+    return this.port.posted;
+  }
+
+  respond(response: WorkerResponse): void {
+    this.port.respond(response);
   }
 
   crash(): void {
@@ -73,7 +85,7 @@ const forwardedOperations: Array<{
 beforeEach(() => {
   vi.resetModules();
   FakeWorker.instances = [];
-  vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('SharedWorker', FakeWorker);
 });
 
 afterEach(() => {
@@ -259,9 +271,9 @@ describe('worker failures', () => {
     expect(FakeWorker.instances).toHaveLength(2);
   });
 
-  it('rejects when the browser cannot start a worker', async () => {
+  it('rejects when the browser cannot start a shared worker', async () => {
     vi.stubGlobal(
-      'Worker',
+      'SharedWorker',
       class {
         constructor() {
           throw new Error('no workers here');
@@ -285,7 +297,7 @@ describe('worker failures', () => {
     worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
     await first;
 
-    worker.failPost = true;
+    worker.port.failPost = true;
     await expect(store.listGroups()).rejects.toThrow(
       'Local storage is unavailable',
     );

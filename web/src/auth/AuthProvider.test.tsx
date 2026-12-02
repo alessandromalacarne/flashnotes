@@ -16,19 +16,19 @@ vi.mock('../api', () => ({
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
-  onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null = null;
-  onerror: ((event: Event) => void) | null = null;
   readonly posted: WorkerRequest[] = [];
+  readonly port = {
+    onmessage: null as ((event: MessageEvent<WorkerResponse>) => void) | null,
+    postMessage: (request: WorkerRequest): void => {
+      this.posted.push(request);
+      this.port.onmessage?.({
+        data: { id: request.id, ok: true, result: [] },
+      } as MessageEvent<WorkerResponse>);
+    },
+  };
 
   constructor() {
     FakeWorker.instances.push(this);
-  }
-
-  postMessage(request: WorkerRequest): void {
-    this.posted.push(request);
-    this.onmessage?.({
-      data: { id: request.id, ok: true, result: [] },
-    } as MessageEvent<WorkerResponse>);
   }
 }
 
@@ -45,7 +45,7 @@ function renderApp(path = '/') {
 beforeEach(() => {
   vi.clearAllMocks();
   FakeWorker.instances = [];
-  vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('SharedWorker', FakeWorker);
   vi.mocked(getCurrentUser).mockResolvedValue(null);
   vi.mocked(signIn).mockResolvedValue(ana);
 });
