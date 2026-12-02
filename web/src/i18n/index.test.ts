@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { en } from './en';
 import i18n from './index';
+import { ptBR } from './pt-br';
 import { supportedLocales } from './locales';
 
 describe('i18n', () => {
@@ -39,16 +40,39 @@ describe('i18n', () => {
 
   it('configures supported languages and safe interpolation', () => {
     expect(i18n.options.supportedLngs).toContain('en');
+    expect(i18n.options.supportedLngs).toContain('pt-BR');
     expect(i18n.options.interpolation?.escapeValue).toBe(false);
   });
 
-  it('declares English as the only available locale', () => {
-    expect(supportedLocales).toEqual([{ code: 'en', label: 'English' }]);
+  it('declares English and Brazilian Portuguese as the available locales', () => {
+    expect(supportedLocales).toEqual([
+      { code: 'en', label: 'English' },
+      { code: 'pt-BR', label: 'Português (Brasil)' },
+    ]);
   });
 
   it('exposes the full English dictionary', () => {
     expect(en.nav.signIn).toBe('sign in');
     expect(en.composer.saved).toBe('note saved');
     expect(en.groupsPage.loadFailed).toBe('Could not load the groups');
+  });
+});
+
+describe('i18n pt-BR', () => {
+  it('translates a key from the Brazilian Portuguese dictionary', async () => {
+    await i18n.changeLanguage('pt-BR');
+    expect(i18n.resolvedLanguage).toBe('pt-BR');
+    expect(i18n.t('nav.groups')).toBe(ptBR.nav.groups);
+    expect(i18n.t('signup.passwordHint', { min: 8 })).toBe(
+      'Pelo menos 8 caracteres.',
+    );
+    await i18n.changeLanguage('en');
+  });
+
+  it('uses the singular and plural forms of a counted key', async () => {
+    await i18n.changeLanguage('pt-BR');
+    expect(i18n.t('group.count', { count: 1 })).toBe('1 nota');
+    expect(i18n.t('group.count', { count: 3 })).toBe('3 notas');
+    await i18n.changeLanguage('en');
   });
 });
