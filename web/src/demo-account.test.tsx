@@ -242,7 +242,7 @@ describe('Demo local data lifecycle', () => {
     const user = userEvent.setup();
 
     renderApp('/app');
-    await user.click(await screen.findByRole('button', { name: 'account' }));
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
     await user.click(screen.getByRole('menuitem', { name: 'sign out' }));
 
     expect(mocks.clearDemoData).toHaveBeenCalledWith(DEMO_USER.id);
@@ -254,7 +254,7 @@ describe('Demo local data lifecycle', () => {
     const user = userEvent.setup();
 
     renderApp('/app');
-    await user.click(await screen.findByRole('button', { name: 'account' }));
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
     await user.click(screen.getByRole('menuitem', { name: 'sign out' }));
 
     expect(mocks.clearDemoData).not.toHaveBeenCalled();
