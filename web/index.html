@@ -9,6 +9,24 @@
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='oklch(0.8 0.14 75)'/><text x='16' y='24' font-size='21' font-family='system-ui' font-weight='700' text-anchor='middle' fill='oklch(0.2 0.02 78)'>#</text></svg>"
     />
     <title>flashnotes</title>
+    <script>
+      // Runs before first paint so the stored or system theme has no flash.
+      // Mirrors readTheme() in src/theme.ts.
+      (() => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem('flashnotes:theme');
+        } catch {
+          // localStorage unavailable: fall through to the system preference.
+        }
+        const dark =
+          stored === 'dark' ||
+          (stored !== 'light' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

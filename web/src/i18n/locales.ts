@@ -7,4 +7,5 @@ export interface LocaleOption {
 // matching dictionary goes into ./index.ts.
 export const supportedLocales: readonly LocaleOption[] = [
   { code: 'en', label: 'English' },
+  { code: 'pt-BR', label: 'Português (Brasil)' },
 ];

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/auth-context';
 import { AccountMenu } from './AccountMenu';
 import { DemoBanner } from './DemoBanner';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import appPkg from '../../package.json';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'text-ink' : 'text-ink-faint transition-colors hover:text-ink';
@@ -57,6 +58,10 @@ export function AppShell() {
       <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
+
+      <footer className="shrink-0 pt-2 text-xs text-ink-faint">
+        v{appPkg.version}
+      </footer>
     </div>
   );
 }
