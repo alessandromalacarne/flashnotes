@@ -50,7 +50,7 @@ export function AppShell() {
           <AccountMenu
             user={user}
             onSignOut={() => void handleSignOut()}
-            onDeleteAccount={() => void handleDeleteAccount()}
+            onDeleteAccount={handleDeleteAccount}
           />
         ) : (
           <Link
