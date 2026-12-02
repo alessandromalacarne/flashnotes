@@ -2,7 +2,14 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, signedInAgent, truncateAll } from './test-app.js';
-import { CREATED, id, note, push, type NoteBody } from './sync.steps.js';
+import {
+  CREATED,
+  expectPersisted,
+  id,
+  note,
+  push,
+  type NoteBody,
+} from './sync.steps.js';
 
 let app: INestApplication;
 let prisma: PrismaService;
@@ -40,6 +47,8 @@ describe('sync edits', () => {
       createdAt: CREATED,
       updatedAt: '2026-01-01T12:00:00.000Z',
     });
+
+    await expectPersisted(agent, response.body);
   });
 
   it('lets an older edit lose to the stored copy', async () => {
@@ -75,6 +84,8 @@ describe('sync edits', () => {
     ]).expect(200);
 
     expect(response.body.notes[0].groups).toEqual(['work']);
+
+    await expectPersisted(agent, response.body);
   });
 
   it('accepts a note whose last group was deleted', async () => {
@@ -113,6 +124,8 @@ describe('sync deletions', () => {
       content: 'buy coffee',
       deletedAt: '2026-01-01T12:00:00.000Z',
     });
+
+    await expectPersisted(agent, response.body);
   });
 
   it('lets a newer edit after a delete bring the note back', async () => {
@@ -136,6 +149,8 @@ describe('sync deletions', () => {
       content: 'back',
       deletedAt: null,
     });
+
+    await expectPersisted(agent, response.body);
   });
 });
 

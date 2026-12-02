@@ -34,3 +34,13 @@ export function push(
 ) {
   return target.post('/sync').send({ notes });
 }
+
+// The push response is the merge result in memory; the read proves the row was
+// written. Assert both agree after every push that changes a note.
+export async function expectPersisted(
+  target: ReturnType<typeof request.agent>,
+  state: { notes: NoteBody[] },
+): Promise<void> {
+  const read = await target.get('/sync').expect(200);
+  expect(read.body).toEqual(state);
+}
