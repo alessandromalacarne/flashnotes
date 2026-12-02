@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { getCurrentUser, signIn } from '../api';
+import { deleteAccount, getCurrentUser, signIn } from '../api';
 import type { WorkerRequest, WorkerResponse } from '../local/protocol';
 
 vi.mock('../api', () => ({
@@ -12,6 +12,7 @@ vi.mock('../api', () => ({
   signOut: vi.fn(),
   signUp: vi.fn(),
   startDemo: vi.fn(),
+  deleteAccount: vi.fn(),
 }));
 
 class FakeWorker {
@@ -94,5 +95,25 @@ describe('auth restoration for the local store', () => {
       op: 'createNote',
       userId: 'user-1',
     });
+  });
+});
+
+describe('account deletion', () => {
+  it('deletes the account and returns to the landing page signed out', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'delete account' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText('Capture thoughts in seconds.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Account' }),
+    ).not.toBeInTheDocument();
   });
 });
