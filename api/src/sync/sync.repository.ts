@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { mergeNotes, type SyncNote, type SyncState } from './sync.merge.js';
+import { mergeNotes } from './sync.merge.js';
+import type { SyncNote, SyncState } from './sync.types.js';
 
 const NOTE_FIELDS = {
   id: true,

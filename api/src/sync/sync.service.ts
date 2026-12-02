@@ -7,7 +7,7 @@ import {
 import { AuthenticationContext } from '@nestjs/authentication';
 import type { SyncPushDto } from './sync.dto.js';
 import { normalizeSyncNote } from './sync.note.js';
-import type { SyncState } from './sync.merge.js';
+import type { SyncState } from './sync.types.js';
 import { SyncRepository } from './sync.repository.js';
 
 @Injectable()

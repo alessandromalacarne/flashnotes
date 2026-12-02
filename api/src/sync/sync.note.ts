@@ -7,7 +7,7 @@ import {
 } from '@flashnotes/core';
 import { BadRequestException } from '@nestjs/common';
 import type { SyncNoteDto } from './sync.dto.js';
-import type { SyncNote } from './sync.merge.js';
+import type { SyncNote } from './sync.types.js';
 
 const MARKER_IN_CONTENT = 'Sync note content must not include @group markers';
 const GROUP_MISMATCH =

@@ -1,4 +1,5 @@
-import { mergeNotes, type SyncNote } from './sync.merge.js';
+import { mergeNotes } from './sync.merge.js';
+import type { SyncNote } from './sync.types.js';
 
 function note(overrides: Partial<SyncNote> = {}): SyncNote {
   return {
