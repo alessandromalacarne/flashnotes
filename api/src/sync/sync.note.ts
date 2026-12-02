@@ -69,6 +69,17 @@ function assertContent(content: string, groups: string[]): void {
     throw new BadRequestException(MARKER_IN_CONTENT);
   }
 
+  assertGroupNames(groups);
+
+  if (groups.length === 0) {
+    assertGrouplessContent(content);
+    return;
+  }
+
+  assertParsedContent(content, groups);
+}
+
+function assertGroupNames(groups: string[]): void {
   if (groups.some((group) => group.length > MAX_GROUP_NAME_LENGTH)) {
     throw new BadRequestException(
       `Group names can have at most ${MAX_GROUP_NAME_LENGTH} characters`,
@@ -80,19 +91,22 @@ function assertContent(content: string, groups: string[]): void {
   if (groups.some((group) => !isMarkerName(group))) {
     throw new BadRequestException(GROUP_MISMATCH);
   }
+}
 
-  if (groups.length === 0) {
-    if (content.length > MAX_NOTE_LENGTH) {
-      throw new BadRequestException(
-        `content must be shorter than or equal to ${MAX_NOTE_LENGTH} characters`,
-      );
-    }
-    if (content.trim().length === 0) {
-      throw new BadRequestException(NEEDS_TEXT);
-    }
-    return;
+// A note that lost its last group never reaches the parser below, so the same
+// limits are stated here.
+function assertGrouplessContent(content: string): void {
+  if (content.length > MAX_NOTE_LENGTH) {
+    throw new BadRequestException(
+      `content must be shorter than or equal to ${MAX_NOTE_LENGTH} characters`,
+    );
   }
+  if (content.trim().length === 0) {
+    throw new BadRequestException(NEEDS_TEXT);
+  }
+}
 
+function assertParsedContent(content: string, groups: string[]): void {
   const raw = `${content} ${groups.map((group) => `@${group}`).join(' ')}`;
   const parsed = parseNote(raw);
 
