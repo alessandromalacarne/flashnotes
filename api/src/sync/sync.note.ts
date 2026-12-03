@@ -30,11 +30,11 @@ export function normalizeSyncNote(dto: SyncNoteDto): SyncNote {
   }
 
   const groups = normalizeGroups(dto.groups);
-  assertContent(dto.content, groups);
+  const content = assertContent(dto.content, groups);
 
   return {
     id: dto.id,
-    content: dto.content,
+    content,
     groups,
     createdAt,
     updatedAt,
@@ -64,7 +64,7 @@ function normalizeGroups(groups: string[]): string[] {
   return normalized;
 }
 
-function assertContent(content: string, groups: string[]): void {
+function assertContent(content: string, groups: string[]): string {
   if (extractGroups(content).length > 0) {
     throw new BadRequestException(MARKER_IN_CONTENT);
   }
@@ -73,10 +73,10 @@ function assertContent(content: string, groups: string[]): void {
 
   if (groups.length === 0) {
     assertGrouplessContent(content);
-    return;
+    return content;
   }
 
-  assertParsedContent(content, groups);
+  return assertParsedContent(content, groups);
 }
 
 function assertGroupNames(groups: string[]): void {
@@ -106,19 +106,19 @@ function assertGrouplessContent(content: string): void {
   }
 }
 
-function assertParsedContent(content: string, groups: string[]): void {
+function assertParsedContent(content: string, groups: string[]): string {
   const raw = `${content} ${groups.map((group) => `@${group}`).join(' ')}`;
   const parsed = parseNote(raw);
 
   if (!parsed.ok) {
     throw new BadRequestException(parsed.message);
   }
-  if (parsed.content !== content) {
-    throw new BadRequestException(MARKER_IN_CONTENT);
-  }
   if (!sameGroups(parsed.groupNames, groups)) {
     throw new BadRequestException(GROUP_MISMATCH);
   }
+  // parseNote returns the stripped/trimmed body, so storing it canonicalizes
+  // leading, trailing and per-line trailing whitespace instead of rejecting it.
+  return parsed.content;
 }
 
 function isMarkerName(name: string): boolean {
