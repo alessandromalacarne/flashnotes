@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
+import { DEMO_USER, seedDemoUser } from './demo-account.steps.js';
 import { createTestApp, truncateAll } from './test-app.js';
 
 let app: INestApplication;
@@ -192,6 +193,69 @@ describe('protecting the app routes', () => {
       .post('/notes')
       .send({ content: 'buy coffee @home' })
       .expect(201);
+  });
+});
+
+describe('deleting the account', () => {
+  it('refuses an anonymous caller', async () => {
+    await request(app.getHttpServer()).delete('/auth/account').expect(401);
+  });
+
+  it('removes the account with its notes and groups, and ends the session', async () => {
+    const agent = request.agent(app.getHttpServer());
+    await agent
+      .post('/auth/sign-up')
+      .send({ email: 'ana@example.com', password: 'correct horse battery' })
+      .expect(201);
+    await agent
+      .post('/notes')
+      .send({ content: 'buy coffee @home' })
+      .expect(201);
+
+    const { body } = await agent.get('/auth/me').expect(200);
+    const userId = body.user.id as string;
+
+    await agent.delete('/auth/account').expect(204);
+
+    expect(await prisma.user.findUnique({ where: { id: userId } })).toBeNull();
+    expect(await prisma.note.findMany({ where: { userId } })).toEqual([]);
+    expect(await prisma.group.findMany({ where: { userId } })).toEqual([]);
+
+    const response = await agent.get('/auth/me').expect(200);
+    expect(response.body).toEqual({ user: null });
+  });
+
+  it('ends every session of the account, not just the current one', async () => {
+    const first = request.agent(app.getHttpServer());
+    await first
+      .post('/auth/sign-up')
+      .send({ email: 'ana@example.com', password: 'correct horse battery' })
+      .expect(201);
+
+    const second = request.agent(app.getHttpServer());
+    await second
+      .post('/auth/sign-in')
+      .send({ email: 'ana@example.com', password: 'correct horse battery' })
+      .expect(200);
+
+    await first.delete('/auth/account').expect(204);
+
+    const response = await second.get('/auth/me').expect(200);
+    expect(response.body).toEqual({ user: null });
+  });
+
+  it('refuses to delete the demo account', async () => {
+    await seedDemoUser({ app, prisma });
+
+    const agent = request.agent(app.getHttpServer());
+    await agent.post('/auth/demo').expect(200);
+
+    const response = await agent.delete('/auth/account').expect(403);
+    expect(response.body.message).toBe('The demo account cannot be deleted');
+
+    expect(
+      await prisma.user.findUnique({ where: { id: DEMO_USER.id } }),
+    ).not.toBeNull();
   });
 });
 

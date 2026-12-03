@@ -54,7 +54,7 @@ describe('parseNote', () => {
     });
   });
 
-  it('rejects content above the length limit before parsing markers', () => {
+  it('rejects a raw note above the length limit before parsing markers', () => {
     const raw = `${'a'.repeat(10_000)} @home`;
     expect(parseNote(raw)).toEqual({
       ok: false,
@@ -62,8 +62,18 @@ describe('parseNote', () => {
     });
   });
 
-  it('accepts content exactly at the length limit', () => {
+  it('accepts a raw note exactly at the length limit', () => {
     const raw = 'a'.repeat(9_994) + ' @home';
     expect(parseNote(raw).ok).toBe(true);
+  });
+});
+
+describe('parseNote group normalization', () => {
+  it('normalizes decomposed group names to NFC', () => {
+    expect(parseNote('buy coffee @cafe\u0301')).toEqual({
+      ok: true,
+      content: 'buy coffee',
+      groupNames: ['caf\u00e9'],
+    });
   });
 });

@@ -59,4 +59,12 @@ export class UsersRepository {
       data: { passwordHash: hash },
     });
   }
+
+  async deleteWithRelations(id: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.note.deleteMany({ where: { userId: id } }),
+      this.prisma.group.deleteMany({ where: { userId: id } }),
+      this.prisma.user.delete({ where: { id } }),
+    ]);
+  }
 }

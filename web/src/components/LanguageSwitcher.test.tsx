@@ -16,7 +16,9 @@ describe('LanguageSwitcher', () => {
   });
 
   it('stays hidden while only one locale is supported', () => {
-    const { container } = render(<LanguageSwitcher />);
+    const { container } = render(
+      <LanguageSwitcher locales={[{ code: 'en', label: 'English' }]} />,
+    );
     expect(container.firstChild).toBeNull();
   });
 

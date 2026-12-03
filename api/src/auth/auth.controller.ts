@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Post,
@@ -92,5 +93,11 @@ export class AuthController {
   @HttpCode(204)
   async signOut(): Promise<void> {
     await this.signInService.signOut();
+  }
+
+  @Delete('account')
+  @HttpCode(204)
+  async deleteAccount(@CurrentUser() user: User): Promise<void> {
+    await this.credentialsService.deleteAccount(user.id);
   }
 }
