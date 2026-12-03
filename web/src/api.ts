@@ -62,3 +62,7 @@ export async function startDemo(): Promise<User> {
 export async function signOut(): Promise<void> {
   await request('/api/auth/sign-out', { method: 'POST' });
 }
+
+export async function deleteAccount(): Promise<void> {
+  await request('/api/auth/account', { method: 'DELETE' });
+}

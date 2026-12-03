@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  deleteAccount as apiDeleteAccount,
   getCurrentUser,
   signIn as apiSignIn,
   signOut as apiSignOut,
@@ -87,9 +88,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
+  const deleteAccount = useCallback(async () => {
+    await apiDeleteAccount();
+    setLocalUser(null);
+    setUser(null);
+  }, []);
+
   const value = useMemo<AuthState>(
-    () => ({ user, loading, signIn, signUp, startDemo, signOut }),
-    [user, loading, signIn, signUp, startDemo, signOut],
+    () => ({
+      user,
+      loading,
+      signIn,
+      signUp,
+      startDemo,
+      signOut,
+      deleteAccount,
+    }),
+    [user, loading, signIn, signUp, startDemo, signOut, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
