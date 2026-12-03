@@ -1,3 +1,4 @@
+import type { SyncNote } from '../api';
 import type { Group, GroupWithCount, Note } from './notes-db';
 import type { LocalOperation, WorkerRequest, WorkerResponse } from './protocol';
 import { STORAGE_UNAVAILABLE } from './protocol';
@@ -135,6 +136,18 @@ export function listGroups(): Promise<GroupWithCount[]> {
 
 export function deleteGroup(groupId: string): Promise<void> {
   return call({ op: 'deleteGroup', groupId });
+}
+
+export function readAllNotes(): Promise<SyncNote[]> {
+  return call({ op: 'readAllNotes' });
+}
+
+export function readSyncNote(noteId: string): Promise<SyncNote | null> {
+  return call({ op: 'readSyncNote', noteId });
+}
+
+export function applyServerNotes(notes: SyncNote[]): Promise<void> {
+  return call({ op: 'applyServerNotes', notes });
 }
 
 // Both demo operations address a user directly: entry prepares the database
