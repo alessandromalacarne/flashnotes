@@ -1,5 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getCurrentUser, signIn, signOut, signUp } from './api';
+import {
+  getCurrentUser,
+  pushSync,
+  readSync,
+  signIn,
+  signOut,
+  signUp,
+  type SyncNote,
+} from './api';
+
+const note: SyncNote = {
+  id: '0195aaaa-1111-7111-8111-111111111111',
+  content: 'buy coffee',
+  groups: ['home'],
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  deletedAt: null,
+};
 
 function jsonResponse(body: unknown, init?: ResponseInit): Response {
   return new Response(JSON.stringify(body), {
@@ -123,5 +140,37 @@ describe('signOut', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/sign-out', {
       method: 'POST',
     });
+  });
+});
+
+describe('readSync', () => {
+  it('returns the sync state from GET /api/sync', async () => {
+    stubFetch(jsonResponse({ revision: 3, notes: [] }));
+
+    await expect(readSync()).resolves.toEqual({ revision: 3, notes: [] });
+    expect(vi.mocked(fetch).mock.calls[0]![0]).toBe('/api/sync');
+  });
+
+  it('reports the API error message', async () => {
+    stubFetch(
+      jsonResponse({ message: 'Demo accounts do not sync' }, { status: 403 }),
+    );
+
+    await expect(readSync()).rejects.toThrow('Demo accounts do not sync');
+  });
+});
+
+describe('pushSync', () => {
+  it('posts the notes and returns the merged state', async () => {
+    const fetchMock = stubFetch(jsonResponse({ revision: 4, notes: [note] }));
+
+    await expect(pushSync([note])).resolves.toEqual({
+      revision: 4,
+      notes: [note],
+    });
+    const [path, init] = fetchMock.mock.calls[0]!;
+    expect(path).toBe('/api/sync');
+    expect(init!.method).toBe('POST');
+    expect(JSON.parse(String(init!.body))).toEqual({ notes: [note] });
   });
 });
