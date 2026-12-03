@@ -3,6 +3,7 @@ import {
   MAX_GROUP_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   extractGroups,
+  normalizeGroupName,
   parseNote,
 } from '@flashnotes/core';
 import { BadRequestException } from '@nestjs/common';
@@ -52,7 +53,7 @@ function parseDate(value: string, field: string): Date {
 
 function normalizeGroups(groups: string[]): string[] {
   const normalized = [
-    ...new Set(groups.map((group) => group.toLowerCase())),
+    ...new Set(groups.map((group) => normalizeGroupName(group))),
   ].sort();
 
   if (normalized.length > MAX_GROUPS_PER_NOTE) {
