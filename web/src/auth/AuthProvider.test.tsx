@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { getCurrentUser, signIn } from '../api';
+import { getCurrentUser, pushSync, signIn } from '../api';
 import type { WorkerRequest, WorkerResponse } from '../local/protocol';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
+  pushSync: vi.fn(),
   signIn: vi.fn(),
   signOut: vi.fn(),
   signUp: vi.fn(),
@@ -90,9 +91,45 @@ describe('auth restoration for the local store', () => {
     await user.type(accountComposer, 'tea @work{Shift>}{Enter}{/Shift}');
 
     expect(await screen.findByText('note saved')).toBeInTheDocument();
-    expect(worker.posted[1]).toMatchObject({
+    expect(
+      worker.posted.find(
+        (request) => request.op === 'createNote' && request.userId === 'user-1',
+      ),
+    ).toMatchObject({
       op: 'createNote',
       userId: 'user-1',
     });
+  });
+});
+
+describe('sync wiring', () => {
+  it('runs the initial sync after restoring a non-demo session', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    vi.mocked(pushSync).mockResolvedValue({ revision: 0, notes: [] });
+
+    renderApp('/app');
+
+    await vi.waitFor(() => expect(pushSync).toHaveBeenCalledWith([]));
+  });
+
+  it('never syncs for a demo session', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: 'demo-1',
+      email: 'demo@example.com',
+      isDemo: true,
+    });
+
+    renderApp('/app');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(pushSync).not.toHaveBeenCalled();
+  });
+
+  it('never syncs for a guest', async () => {
+    renderApp('/');
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(pushSync).not.toHaveBeenCalled();
   });
 });

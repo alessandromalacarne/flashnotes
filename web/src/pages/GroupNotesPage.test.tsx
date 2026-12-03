@@ -13,6 +13,7 @@ import {
 import { GroupNotesPage } from './GroupNotesPage';
 
 vi.mock('../local/store', () => ({
+  setMutationSync: vi.fn(),
   createNote: vi.fn(),
   deleteNote: vi.fn(),
   listNotes: vi.fn(),

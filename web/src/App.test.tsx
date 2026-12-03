@@ -14,6 +14,7 @@ vi.mock('./api', () => ({
 }));
 
 vi.mock('./local/store', () => ({
+  setMutationSync: vi.fn(),
   createNote: vi.fn(),
   deleteNote: vi.fn(),
   deleteGroup: vi.fn(),
