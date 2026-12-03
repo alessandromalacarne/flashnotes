@@ -21,6 +21,8 @@ export class SyncNoteDto {
   id!: string;
 
   @IsString()
+  // A coarse upper bound: the effective cap is enforced on the rebuilt raw note
+  // in normalizeSyncNote, where the trailing @group markers count too.
   @MaxLength(MAX_NOTE_LENGTH, {
     message: `content must be shorter than or equal to ${MAX_NOTE_LENGTH} characters`,
   })

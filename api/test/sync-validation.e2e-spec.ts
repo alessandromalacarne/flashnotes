@@ -12,6 +12,11 @@ const invalidNotes: Array<[string, NoteBody, string]> = [
   ],
   ['content over the limit', note({ content: 'x'.repeat(10_001) }), '10000'],
   [
+    'grouped content whose markers push the note over the limit',
+    note({ content: 'a'.repeat(10_000) }),
+    '10000',
+  ],
+  [
     'more than 32 groups',
     note({
       groups: Array.from({ length: 33 }, (_, index) => `group-${index}`),

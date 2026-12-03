@@ -107,6 +107,9 @@ function assertGrouplessContent(content: string): void {
 }
 
 function assertParsedContent(content: string, groups: string[]): string {
+  // MAX_NOTE_LENGTH applies to the rebuilt raw note, trailing markers included
+  // — the same unit the composer and the local store cap. A grouped note
+  // therefore has MAX_NOTE_LENGTH minus its marker overhead for content.
   const raw = `${content} ${groups.map((group) => `@${group}`).join(' ')}`;
   const parsed = parseNote(raw);
 

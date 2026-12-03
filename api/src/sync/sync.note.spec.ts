@@ -1,3 +1,4 @@
+import { MAX_NOTE_LENGTH } from '@flashnotes/core';
 import { BadRequestException } from '@nestjs/common';
 import type { SyncNoteDto } from './sync.dto.js';
 import { normalizeSyncNote } from './sync.note.js';
@@ -107,6 +108,26 @@ describe('normalizeSyncNote timestamps', () => {
 });
 
 describe('normalizeSyncNote content', () => {
+  it('accepts a grouped note whose rebuilt raw note is at the length limit', () => {
+    const content = 'a'.repeat(MAX_NOTE_LENGTH - ' @home'.length);
+
+    const note = normalizeSyncNote(dto({ content, groups: ['home'] }));
+
+    expect(note.content).toBe(content);
+  });
+
+  it('counts the trailing @group markers against the length limit', () => {
+    const message = messageOf(() =>
+      normalizeSyncNote(
+        dto({ content: 'a'.repeat(MAX_NOTE_LENGTH), groups: ['home'] }),
+      ),
+    );
+
+    expect(message).toBe(
+      `content must be shorter than or equal to ${MAX_NOTE_LENGTH} characters`,
+    );
+  });
+
   it('trims whitespace from grouped content and stores the normalized form', () => {
     const note = normalizeSyncNote(dto({ content: ' buy coffee  \nmore  ' }));
 
