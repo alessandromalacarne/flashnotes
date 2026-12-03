@@ -49,6 +49,8 @@ beforeEach(() => {
   vi.stubGlobal('Worker', FakeWorker);
   vi.mocked(getCurrentUser).mockResolvedValue(null);
   vi.mocked(signIn).mockResolvedValue(ana);
+  // clearAllMocks keeps implementations from the previous test alive.
+  vi.mocked(deleteAccount).mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -99,6 +101,21 @@ describe('auth restoration for the local store', () => {
 });
 
 describe('account deletion', () => {
+  it('keeps the menu open with an alert when the delete request fails', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    vi.mocked(deleteAccount).mockRejectedValue(new Error('failed'));
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'delete account' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: 'Account' })).toBeInTheDocument();
+  });
+
   it('deletes the account and returns to the landing page signed out', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(ana);
     const user = userEvent.setup();
