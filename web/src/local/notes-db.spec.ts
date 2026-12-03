@@ -222,3 +222,57 @@ describe('listGroups', () => {
     ]);
   });
 });
+
+describe('schema migration', () => {
+  function createLegacyDatabase(): LocalDatabase {
+    const rawLegacy = new sqlite3.oo1.DB(':memory:');
+    const legacy = sqliteDatabase(rawLegacy);
+    legacy.run(`
+      CREATE TABLE notes (
+        id TEXT PRIMARY KEY NOT NULL,
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    `);
+    legacy.run(
+      'CREATE TABLE groups (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL UNIQUE)',
+    );
+    legacy.run(`
+      CREATE TABLE note_groups (
+        note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+        PRIMARY KEY (note_id, group_id)
+      )
+    `);
+    legacy.run(
+      "INSERT INTO notes (id, content, created_at) VALUES ('note-1', 'buy coffee', '2026-01-01T00:00:00.000Z')",
+    );
+    legacy.run("INSERT INTO groups (id, name) VALUES ('group-1', 'home')");
+    legacy.run(
+      "INSERT INTO note_groups (note_id, group_id) VALUES ('note-1', 'group-1')",
+    );
+    return legacy;
+  }
+
+  it('adds the sync columns to an existing database', () => {
+    const legacy = createLegacyDatabase();
+
+    migrate(legacy);
+
+    const columns = legacy
+      .all('PRAGMA table_info(notes)')
+      .map((row) => String(row[1]));
+    expect(columns).toContain('updated_at');
+    expect(columns).toContain('deleted_at');
+  });
+
+  it('backfills updated_at from created_at and keeps the note readable', () => {
+    const legacy = createLegacyDatabase();
+
+    migrate(legacy);
+
+    const [note] = listNotes(legacy, 'home');
+    expect(note.content).toBe('buy coffee');
+    expect(note.updatedAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+});

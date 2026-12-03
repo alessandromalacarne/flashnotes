@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { migrate, sqliteDatabase, type LocalDatabase } from './database';
 import {
@@ -97,7 +97,7 @@ describe('updateNote', () => {
 });
 
 describe('deleteNote', () => {
-  it('removes the note and its orphaned group', () => {
+  it('hides the note and its last group from the listings', () => {
     createNote(db, 'buy coffee @home');
     const keep = createNote(db, 'keep @work');
 
@@ -107,6 +107,30 @@ describe('deleteNote', () => {
     expect(listNotes(db, 'home')).toEqual([]);
     expect(listGroups(db).map((group) => group.name)).toEqual(['work']);
     expect(listNotes(db, 'work')).toEqual([keep]);
+  });
+});
+
+describe('sync timestamps', () => {
+  it('stamps a new updatedAt on update', () => {
+    vi.useFakeTimers();
+    try {
+      const note = createNote(db, 'buy coffee @home');
+      vi.advanceTimersByTime(1);
+
+      const updated = updateNote(db, note.id, 'buy tea @home');
+
+      expect(updated.updatedAt > note.updatedAt).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hides a group whose only note is deleted', () => {
+    const note = createNote(db, 'buy coffee @home');
+    deleteNote(db, note.id);
+
+    expect(listGroups(db)).toEqual([]);
+    expect(listNotes(db, 'home')).toEqual([]);
   });
 });
 

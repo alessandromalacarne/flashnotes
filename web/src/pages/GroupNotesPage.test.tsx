@@ -2,7 +2,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createNote, deleteNote, listNotes, updateNote } from '../local/store';
+import {
+  createNote,
+  deleteNote,
+  listNotes,
+  updateNote,
+  type Group,
+  type Note,
+} from '../local/store';
 import { GroupNotesPage } from './GroupNotesPage';
 
 vi.mock('../local/store', () => ({
@@ -17,17 +24,41 @@ const mockedDeleteNote = vi.mocked(deleteNote);
 const mockedListNotes = vi.mocked(listNotes);
 const mockedUpdateNote = vi.mocked(updateNote);
 
+function newHomeNote(
+  groups: Group[] = [{ id: 'group-1', name: 'home' }],
+): Note {
+  return {
+    id: 'note-3',
+    content: 'water the plants',
+    createdAt: '2026-10-15T10:00:00.000Z',
+    updatedAt: '2026-10-15T10:00:00.000Z',
+    groups,
+  };
+}
+
+function editedHomeNote(): Note {
+  return {
+    id: 'note-1',
+    content: 'buy tea',
+    createdAt: '2026-10-14T12:00:00.000Z',
+    updatedAt: '2026-10-14T12:00:00.000Z',
+    groups: [{ id: 'group-1', name: 'home' }],
+  };
+}
+
 const notes = [
   {
     id: 'note-1',
     content: 'buy coffee',
     createdAt: '2026-10-14T12:00:00.000Z',
+    updatedAt: '2026-10-14T12:00:00.000Z',
     groups: [{ id: 'group-1', name: 'home' }],
   },
   {
     id: 'note-2',
     content: 'fix the sink',
     createdAt: '2026-10-13T09:30:00.000Z',
+    updatedAt: '2026-10-13T09:30:00.000Z',
     groups: [
       { id: 'group-1', name: 'home' },
       { id: 'group-2', name: 'errands' },
@@ -157,12 +188,7 @@ describe('GroupNotesPage create', () => {
 
   it('adds the new note to the top of the list without refetching', async () => {
     const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue({
-      id: 'note-3',
-      content: 'water the plants',
-      createdAt: '2026-10-15T10:00:00.000Z',
-      groups: [{ id: 'group-1', name: 'home' }],
-    });
+    mockedCreateNote.mockResolvedValue(newHomeNote());
     renderPage();
     const textarea = await screen.findByRole('textbox', { name: 'New note' });
 
@@ -181,12 +207,7 @@ describe('GroupNotesPage create', () => {
 describe('GroupNotesPage create and the group match', () => {
   it('matches the page group ignoring case', async () => {
     const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue({
-      id: 'note-3',
-      content: 'water the plants',
-      createdAt: '2026-10-15T10:00:00.000Z',
-      groups: [{ id: 'group-1', name: 'home' }],
-    });
+    mockedCreateNote.mockResolvedValue(newHomeNote());
     renderPage('/group/Home');
     const textarea = await screen.findByRole('textbox', { name: 'New note' });
 
@@ -198,15 +219,12 @@ describe('GroupNotesPage create and the group match', () => {
 
   it('adds a note that carries the page group along with other groups', async () => {
     const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue({
-      id: 'note-3',
-      content: 'water the plants',
-      createdAt: '2026-10-15T10:00:00.000Z',
-      groups: [
+    mockedCreateNote.mockResolvedValue(
+      newHomeNote([
         { id: 'group-9', name: 'other' },
         { id: 'group-1', name: 'home' },
-      ],
-    });
+      ]),
+    );
     renderPage();
     const textarea = await screen.findByRole('textbox', { name: 'New note' });
 
@@ -223,12 +241,9 @@ describe('GroupNotesPage create and the group match', () => {
 
   it('leaves the list alone when the saved note carries another group', async () => {
     const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue({
-      id: 'note-3',
-      content: 'water the plants',
-      createdAt: '2026-10-15T10:00:00.000Z',
-      groups: [{ id: 'group-9', name: 'other' }],
-    });
+    mockedCreateNote.mockResolvedValue(
+      newHomeNote([{ id: 'group-9', name: 'other' }]),
+    );
     renderPage();
     const textarea = await screen.findByRole('textbox', { name: 'New note' });
 
@@ -260,12 +275,7 @@ describe('GroupNotesPage create errors', () => {
 describe('GroupNotesPage edit', () => {
   it('edits a note inline and keeps the order of the list', async () => {
     const user = userEvent.setup();
-    mockedUpdateNote.mockResolvedValue({
-      id: 'note-1',
-      content: 'buy tea',
-      createdAt: '2026-10-14T12:00:00.000Z',
-      groups: [{ id: 'group-1', name: 'home' }],
-    });
+    mockedUpdateNote.mockResolvedValue(editedHomeNote());
     renderPage();
     const [first] = await findCards();
     const editButton = within(first!).getByRole('button', {
@@ -294,12 +304,7 @@ describe('GroupNotesPage edit', () => {
 
   it('saves with Shift+Enter, trimming the content', async () => {
     const user = userEvent.setup();
-    mockedUpdateNote.mockResolvedValue({
-      id: 'note-1',
-      content: 'buy tea',
-      createdAt: '2026-10-14T12:00:00.000Z',
-      groups: [{ id: 'group-1', name: 'home' }],
-    });
+    mockedUpdateNote.mockResolvedValue(editedHomeNote());
     renderPage();
     const [first] = await findCards();
 
@@ -363,12 +368,7 @@ describe('GroupNotesPage edit cancelling', () => {
 describe('GroupNotesPage edit and the current groups', () => {
   it('keeps the groups of the note when the draft does not repeat them', async () => {
     const user = userEvent.setup();
-    mockedUpdateNote.mockResolvedValue({
-      id: 'note-1',
-      content: 'buy tea',
-      createdAt: '2026-10-14T12:00:00.000Z',
-      groups: [{ id: 'group-1', name: 'home' }],
-    });
+    mockedUpdateNote.mockResolvedValue(editedHomeNote());
     renderPage();
     const [first] = await findCards();
 
@@ -391,6 +391,7 @@ describe('GroupNotesPage edit and the current groups', () => {
       id: 'note-2',
       content: 'fix the leak',
       createdAt: '2026-10-13T09:30:00.000Z',
+      updatedAt: '2026-10-13T09:30:00.000Z',
       groups: [
         { id: 'group-1', name: 'home' },
         { id: 'group-2', name: 'errands' },
@@ -517,6 +518,7 @@ describe('GroupNotesPage remove group chip', () => {
       id: 'note-2',
       content: 'fix the sink',
       createdAt: '2026-10-13T09:30:00.000Z',
+      updatedAt: '2026-10-13T09:30:00.000Z',
       groups: [{ id: 'group-2', name: 'errands' }],
     });
     renderPage();

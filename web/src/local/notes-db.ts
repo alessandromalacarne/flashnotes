@@ -11,6 +11,7 @@ export interface Note {
   id: string;
   content: string;
   createdAt: string;
+  updatedAt: string;
   groups: Group[];
 }
 
@@ -35,7 +36,8 @@ export const DEMO_NOTES = [
   'plan the launch @ideas',
 ];
 
-const NOTE_COLUMNS = 'id, content, created_at';
+const NOTE_COLUMNS =
+  'id, content, created_at, COALESCE(updated_at, created_at) AS updated_at';
 
 // The same validation and messages the API applies, from the shared core.
 function parse(raw: string): ParsedNote {
@@ -46,7 +48,7 @@ function parse(raw: string): ParsedNote {
   return parsed;
 }
 
-function ensureGroup(db: LocalDatabase, name: string): string {
+export function ensureGroup(db: LocalDatabase, name: string): string {
   db.run(
     'INSERT INTO groups (id, name) VALUES (?, ?) ON CONFLICT(name) DO NOTHING',
     [newId(), name],
@@ -96,6 +98,7 @@ function readNote(db: LocalDatabase, id: string): Note | null {
     id: noteId,
     content: String(row[1]),
     createdAt: String(row[2]),
+    updatedAt: String(row[3]),
     groups: groupsForNotes(db, [noteId]).get(noteId) ?? [],
   };
 }
@@ -104,13 +107,26 @@ function noteExists(db: LocalDatabase, id: string): boolean {
   return db.all('SELECT 1 FROM notes WHERE id = ?', [id]).length > 0;
 }
 
+// Only live notes keep a group alive: a tombstone must not resurface its
+// group in the UI. Deleting the group cascades its link rows, which is fine —
+// a tombstone deletes by id everywhere, its group names are not needed.
 function removeOrphanGroups(db: LocalDatabase): void {
-  db.run(
-    'DELETE FROM groups WHERE id NOT IN (SELECT DISTINCT group_id FROM note_groups)',
-  );
+  db.run(`
+    DELETE FROM groups
+    WHERE id NOT IN (
+      SELECT note_groups.group_id
+      FROM note_groups
+      JOIN notes ON notes.id = note_groups.note_id
+      WHERE notes.deleted_at IS NULL
+    )
+  `);
 }
 
-function linkGroups(db: LocalDatabase, noteId: string, names: string[]): void {
+export function linkGroups(
+  db: LocalDatabase,
+  noteId: string,
+  names: string[],
+): void {
   for (const name of names) {
     const groupId = ensureGroup(db, name);
     db.run('INSERT INTO note_groups (note_id, group_id) VALUES (?, ?)', [
@@ -126,11 +142,10 @@ export function createNote(db: LocalDatabase, raw: string): Note {
   return db.transaction(() => {
     const id = newId();
     const createdAt = new Date().toISOString();
-    db.run('INSERT INTO notes (id, content, created_at) VALUES (?, ?, ?)', [
-      id,
-      content,
-      createdAt,
-    ]);
+    db.run(
+      'INSERT INTO notes (id, content, created_at, updated_at) VALUES (?, ?, ?, ?)',
+      [id, content, createdAt, createdAt],
+    );
     linkGroups(db, id, groupNames);
 
     return readNote(db, id)!;
@@ -139,11 +154,12 @@ export function createNote(db: LocalDatabase, raw: string): Note {
 
 export function listNotes(db: LocalDatabase, group: string): Note[] {
   const rows = db.all(
-    `SELECT notes.id, notes.content, notes.created_at
+    `SELECT notes.id, notes.content, notes.created_at,
+            COALESCE(notes.updated_at, notes.created_at) AS updated_at
      FROM notes
      JOIN note_groups ON note_groups.note_id = notes.id
      JOIN groups ON groups.id = note_groups.group_id
-     WHERE groups.name = ?
+     WHERE groups.name = ? AND notes.deleted_at IS NULL
      ORDER BY notes.created_at DESC, notes.id DESC`,
     [group.toLowerCase()],
   );
@@ -157,6 +173,7 @@ export function listNotes(db: LocalDatabase, group: string): Note[] {
       id,
       content: String(row[1]),
       createdAt: String(row[2]),
+      updatedAt: String(row[3]),
       groups: groups.get(id) ?? [],
     };
   });
@@ -174,7 +191,11 @@ export function updateNote(
       throw new Error('Note not found');
     }
 
-    db.run('UPDATE notes SET content = ? WHERE id = ?', [content, noteId]);
+    db.run('UPDATE notes SET content = ?, updated_at = ? WHERE id = ?', [
+      content,
+      new Date().toISOString(),
+      noteId,
+    ]);
     db.run('DELETE FROM note_groups WHERE note_id = ?', [noteId]);
     linkGroups(db, noteId, groupNames);
     removeOrphanGroups(db);
@@ -183,24 +204,32 @@ export function updateNote(
   });
 }
 
+// Deletes are tombstones: the row stays so the sync push can tell other
+// devices about the deletion, but every listing filters it out.
 export function deleteNote(db: LocalDatabase, noteId: string): void {
   db.transaction(() => {
     if (!noteExists(db, noteId)) {
       throw new Error('Note not found');
     }
 
-    db.run('DELETE FROM note_groups WHERE note_id = ?', [noteId]);
-    db.run('DELETE FROM notes WHERE id = ?', [noteId]);
+    const now = new Date().toISOString();
+    db.run('UPDATE notes SET deleted_at = ?, updated_at = ? WHERE id = ?', [
+      now,
+      now,
+      noteId,
+    ]);
     removeOrphanGroups(db);
   });
 }
 
 export function listGroups(db: LocalDatabase): GroupWithCount[] {
   const rows = db.all(
-    `SELECT groups.id, groups.name, COUNT(note_groups.note_id) AS note_count
+    `SELECT groups.id, groups.name, COUNT(notes.id) AS note_count
      FROM groups
      LEFT JOIN note_groups ON note_groups.group_id = groups.id
+     LEFT JOIN notes ON notes.id = note_groups.note_id AND notes.deleted_at IS NULL
      GROUP BY groups.id, groups.name
+     HAVING COUNT(notes.id) > 0
      ORDER BY note_count DESC, groups.name ASC`,
   );
 

@@ -8,6 +8,7 @@ const note: Note = {
   id: 'note-2',
   content: 'fix the sink',
   createdAt: '2026-10-13T09:30:00.000Z',
+  updatedAt: '2026-10-13T09:30:00.000Z',
   groups: [
     { id: 'group-1', name: 'home' },
     { id: 'group-2', name: 'errands' },

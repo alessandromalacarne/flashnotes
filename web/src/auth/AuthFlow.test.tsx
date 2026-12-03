@@ -55,6 +55,7 @@ beforeEach(() => {
     id: 'note-1',
     content: 'hello',
     createdAt: '2026-10-14T00:00:00.000Z',
+    updatedAt: '2026-10-14T00:00:00.000Z',
     groups: [],
   });
   mockedListNotes.mockResolvedValue([]);
