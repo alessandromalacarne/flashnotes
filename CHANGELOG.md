@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.3.1...v0.4.0) (2026-12-03)
+
+
+### Added
+
+* **api:** store normalized content for grouped sync notes ([3283b57](https://github.com/alessandromalacarne/flashnotes/commit/3283b57d00c59ef16a7bfffd3e505cd69d2ddc90))
+* **api:** sync notes between devices ([58773ad](https://github.com/alessandromalacarne/flashnotes/commit/58773ad9271b9d53dcef71db02e5d758bb700bfc))
+* **web:** show the app version in the app footer ([20e5cb8](https://github.com/alessandromalacarne/flashnotes/commit/20e5cb8dfe79bec2ded498d1bbad1128ac7f511d))
+
+
+### Fixed
+
+* **api:** normalize sync group names to NFC ([4b2cfaf](https://github.com/alessandromalacarne/flashnotes/commit/4b2cfaf8949d7cfa7f19af1403eb3a632d6b97c2))
+* **core:** accept combining marks in group names ([c1e55d6](https://github.com/alessandromalacarne/flashnotes/commit/c1e55d6ea213a3535242df9e56c97bec576786f0))
+
+
+### Changed
+
+* **api:** give the sync state its own types module ([e354eb3](https://github.com/alessandromalacarne/flashnotes/commit/e354eb3dba02d9bb2218201cb1620f2727016e0c))
+* **api:** select the sync note fields instead of mapping rows ([bcd3b54](https://github.com/alessandromalacarne/flashnotes/commit/bcd3b54484d6052f69796ef26509ea314cde10aa))
+* **api:** sort sync notes in one place ([b5801d0](https://github.com/alessandromalacarne/flashnotes/commit/b5801d09aacb05dd6d6ca7679c7f50413c510f88))
+* **api:** split the sync content checks by case ([67123eb](https://github.com/alessandromalacarne/flashnotes/commit/67123eb327fee0749e6d9d69859d0d6279f547da))
+
 ## [0.3.1](https://github.com/alessandromalacarne/flashnotes/compare/v0.3.0...v0.3.1) (2026-12-02)
 
 
