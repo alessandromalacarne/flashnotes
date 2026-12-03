@@ -2,8 +2,18 @@
 // coffee` is plain text, while `buy coffee @home` names a group. The scan walks
 // backwards one marker at a time, so a note salted with `@name` repeats costs a
 // single pass instead of the quadratic backtracking a trailing regex pays.
-const NAME_CHAR = /[\p{L}\p{N}_-]/u;
+// `\p{M}` keeps a name the parser produced readable: lowercasing `İ` (U+0130)
+// yields `i` + U+0307, so a name may carry a combining mark.
+const NAME_CHAR = /[\p{L}\p{N}\p{M}_-]/u;
 const WHITESPACE = /\s/u;
+
+// One canonical spelling per group. `İ` lowercases to `i` + U+0307 and the same
+// visible name can arrive as NFC or NFD, so storage and every lookup agree on
+// the composed, lowercased form. Lowercasing can denormalize, hence the second
+// NFC pass.
+export function normalizeGroupName(name: string): string {
+  return name.normalize('NFC').toLowerCase().normalize('NFC');
+}
 
 // `\p{L}` reaches outside the BMP, so a backwards step must never split a
 // surrogate pair in half and lose the letter it encodes. Masking both units
@@ -78,7 +88,7 @@ function splitGroups(content: string): { body: string; groupNames: string[] } {
   return {
     body: trimmed.slice(0, end).trimEnd(),
     // Reversed so the leftmost spelling wins the dedupe, as it always has.
-    groupNames: [...new Set(names.reverse().map((name) => name.toLowerCase()))],
+    groupNames: [...new Set(names.reverse().map(normalizeGroupName))],
   };
 }
 

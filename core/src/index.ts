@@ -3,7 +3,11 @@ export {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from './auth-limits.js';
-export { extractGroups, stripGroups } from './group-parser.js';
+export {
+  extractGroups,
+  normalizeGroupName,
+  stripGroups,
+} from './group-parser.js';
 export {
   MAX_GROUP_NAME_LENGTH,
   MAX_GROUPS_PER_NOTE,
