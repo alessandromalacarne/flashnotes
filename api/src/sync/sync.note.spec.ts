@@ -107,6 +107,12 @@ describe('normalizeSyncNote timestamps', () => {
 });
 
 describe('normalizeSyncNote content', () => {
+  it('trims whitespace from grouped content and stores the normalized form', () => {
+    const note = normalizeSyncNote(dto({ content: ' buy coffee  \nmore  ' }));
+
+    expect(note.content).toBe('buy coffee\nmore');
+  });
+
   it('rejects a content string that still carries a marker', () => {
     const message = messageOf(() =>
       normalizeSyncNote(dto({ content: 'buy coffee @home' })),
