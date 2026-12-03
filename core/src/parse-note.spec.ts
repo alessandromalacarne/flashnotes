@@ -67,3 +67,13 @@ describe('parseNote', () => {
     expect(parseNote(raw).ok).toBe(true);
   });
 });
+
+describe('parseNote group normalization', () => {
+  it('normalizes decomposed group names to NFC', () => {
+    expect(parseNote('buy coffee @cafe\u0301')).toEqual({
+      ok: true,
+      content: 'buy coffee',
+      groupNames: ['caf\u00e9'],
+    });
+  });
+});
