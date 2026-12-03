@@ -35,6 +35,20 @@ describe('normalizeSyncNote groups', () => {
     expect(note.groups).toEqual(['home', 'work']);
   });
 
+  it('normalizes group names to NFC', () => {
+    const note = normalizeSyncNote(
+      dto({ groups: ['cafe\u0301', 'caf\u00e9'] }),
+    );
+
+    expect(note.groups).toEqual(['caf\u00e9']);
+  });
+
+  it('accepts a group name whose lowercase form carries a combining mark', () => {
+    const note = normalizeSyncNote(dto({ groups: ['\u0130stanbul'] }));
+
+    expect(note.groups).toEqual(['i\u0307stanbul']);
+  });
+
   it('accepts a note with no groups after its last group was deleted', () => {
     const note = normalizeSyncNote(dto({ content: 'orphan', groups: [] }));
 

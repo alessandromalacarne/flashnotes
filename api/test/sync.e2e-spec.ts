@@ -8,7 +8,14 @@ import {
   type DemoWorld,
 } from './demo-account.steps.js';
 import { createTestApp, signedInAgent, truncateAll } from './test-app.js';
-import { CREATED, id, note, push, type NoteBody } from './sync.steps.js';
+import {
+  CREATED,
+  expectPersisted,
+  id,
+  note,
+  push,
+  type NoteBody,
+} from './sync.steps.js';
 
 let app: INestApplication;
 let prisma: PrismaService;
@@ -80,6 +87,26 @@ describe('sync state', () => {
 
     const read = await agent.get('/sync').expect(200);
     expect(read.body).toEqual(response.body);
+  });
+});
+
+describe('sync note normalization', () => {
+  it('round-trips a group name whose lowercase form carries a combining mark', async () => {
+    const pushed = note({ groups: ['i\u0307stanbul'] });
+
+    const response = await push(agent, [pushed]).expect(200);
+
+    expect(response.body.notes[0].groups).toEqual(['i\u0307stanbul']);
+    await expectPersisted(agent, response.body);
+  });
+
+  it('stores a decomposed group name in NFC', async () => {
+    const pushed = note({ groups: ['cafe\u0301'] });
+
+    const response = await push(agent, [pushed]).expect(200);
+
+    expect(response.body.notes[0].groups).toEqual(['caf\u00e9']);
+    await expectPersisted(agent, response.body);
   });
 });
 
