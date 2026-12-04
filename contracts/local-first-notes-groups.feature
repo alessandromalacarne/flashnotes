@@ -107,7 +107,7 @@ Feature: Local-first notes and groups
     Then the note is stored and linked to that group
 
   @functional @edge-case
-  Scenario: Note content is capped at 10,000 characters on create and update
+  Scenario: Raw note content, including @group markers, is capped at 10,000 characters on create and update
     Given the local database for user "user-1" has a note "buy coffee" in group "home"
     When the user saves a note with raw content over 10,000 characters that ends with "@home"
     Then the save is rejected with a message stating the 10,000-character limit

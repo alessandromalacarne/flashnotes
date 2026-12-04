@@ -66,6 +66,25 @@ describe('extractGroups', () => {
   });
 });
 
+describe('group name normalization', () => {
+  it('reads back the name it produces for a dotted capital I', () => {
+    const [name] = extractGroups('buy coffee @\u0130stanbul');
+
+    expect(name).toBe('i\u0307stanbul');
+    expect(extractGroups(`buy coffee @${name}`)).toEqual([name]);
+  });
+
+  it('normalizes decomposed names to NFC', () => {
+    expect(extractGroups('remember @cafe\u0301')).toEqual(['caf\u00e9']);
+  });
+
+  it('deduplicates the same name written in different normal forms', () => {
+    expect(extractGroups('remember @caf\u00e9 @cafe\u0301')).toEqual([
+      'caf\u00e9',
+    ]);
+  });
+});
+
 describe('stripGroups', () => {
   it('removes a trailing marker and the space that carried it', () => {
     expect(stripGroups('buy coffee @home')).toBe('buy coffee');
