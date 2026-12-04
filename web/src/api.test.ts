@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getCurrentUser,
   pushSync,
-  readSync,
   signIn,
   signOut,
   signUp,
@@ -140,23 +139,6 @@ describe('signOut', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/sign-out', {
       method: 'POST',
     });
-  });
-});
-
-describe('readSync', () => {
-  it('returns the sync state from GET /api/sync', async () => {
-    stubFetch(jsonResponse({ revision: 3, notes: [] }));
-
-    await expect(readSync()).resolves.toEqual({ revision: 3, notes: [] });
-    expect(vi.mocked(fetch).mock.calls[0]![0]).toBe('/api/sync');
-  });
-
-  it('reports the API error message', async () => {
-    stubFetch(
-      jsonResponse({ message: 'Demo accounts do not sync' }, { status: 403 }),
-    );
-
-    await expect(readSync()).rejects.toThrow('Demo accounts do not sync');
   });
 });
 

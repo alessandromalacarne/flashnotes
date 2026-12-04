@@ -78,10 +78,6 @@ export async function signOut(): Promise<void> {
   await request('/api/auth/sign-out', { method: 'POST' });
 }
 
-export async function readSync(): Promise<SyncState> {
-  return (await request('/api/sync')).json() as Promise<SyncState>;
-}
-
 export async function pushSync(notes: SyncNote[]): Promise<SyncState> {
   const response = await request('/api/sync', {
     method: 'POST',
