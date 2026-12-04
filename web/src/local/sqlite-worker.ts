@@ -13,6 +13,7 @@ import {
   seedDemoData,
   updateNote,
 } from './notes-db';
+import { applyServerNotes, readAllNotes, readSyncNote } from './sync-db';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { STORAGE_UNAVAILABLE } from './protocol';
 
@@ -118,7 +119,13 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case 'listGroups':
       return listGroups(db);
     case 'deleteGroup':
-      deleteGroup(db, request.groupId);
+      return deleteGroup(db, request.groupId);
+    case 'readAllNotes':
+      return readAllNotes(db);
+    case 'readSyncNote':
+      return readSyncNote(db, request.noteId);
+    case 'applyServerNotes':
+      applyServerNotes(db, request.notes);
       return undefined;
     case 'prepareDemoData':
       seedDemoData(db);

@@ -1,3 +1,7 @@
+import type { SyncNote } from '../api';
+
+export type { SyncNote };
+
 export type LocalOperation =
   | { op: 'createNote'; content: string }
   | { op: 'listNotes'; group: string }
@@ -5,6 +9,9 @@ export type LocalOperation =
   | { op: 'deleteNote'; noteId: string }
   | { op: 'listGroups' }
   | { op: 'deleteGroup'; groupId: string }
+  | { op: 'readAllNotes' }
+  | { op: 'readSyncNote'; noteId: string }
+  | { op: 'applyServerNotes'; notes: SyncNote[] }
   | { op: 'prepareDemoData' }
   | { op: 'clearDemoData' };
 

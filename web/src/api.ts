@@ -2,6 +2,21 @@ import type { User } from '@flashnotes/core';
 
 export type { User };
 
+// A note as the sync endpoints carry it: already parsed, with tombstones.
+export interface SyncNote {
+  id: string;
+  content: string;
+  groups: string[];
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface SyncState {
+  revision: number;
+  notes: SyncNote[];
+}
+
 function errorMessage(body: unknown, status: number): string {
   if (body && typeof body === 'object' && 'message' in body) {
     const message = (body as { message: unknown }).message;
@@ -61,4 +76,13 @@ export async function startDemo(): Promise<User> {
 
 export async function signOut(): Promise<void> {
   await request('/api/auth/sign-out', { method: 'POST' });
+}
+
+export async function pushSync(notes: SyncNote[]): Promise<SyncState> {
+  const response = await request('/api/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes }),
+  });
+  return (await response.json()) as SyncState;
 }

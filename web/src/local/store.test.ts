@@ -237,6 +237,100 @@ describe('worker responses', () => {
   });
 });
 
+describe('mutation notifications', () => {
+  function respondLast(note?: unknown): void {
+    const worker = FakeWorker.instances[0]!;
+    worker.respond({
+      id: worker.posted[worker.posted.length - 1]!.id,
+      ok: true,
+      result: note ?? [],
+    });
+  }
+
+  it('notifies the listener with the note id after a signed-in mutation', async () => {
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+    const note = {
+      id: 'note-1',
+      content: 'buy coffee',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      groups: [],
+    };
+
+    const pending = store.createNote('buy coffee @home');
+    respondLast(note);
+    await pending;
+    respondLast();
+    await vi.waitFor(() => expect(notified).toEqual(['note-1']));
+  });
+
+  it('stays silent for the anonymous workspace', async () => {
+    const store = await loadStore();
+    store.setLocalUser(null);
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+
+    const pending = store.createNote('buy coffee @home');
+    respondLast({ id: 'note-1' });
+    await pending;
+
+    expect(notified).toEqual([]);
+  });
+
+  it('notifies after a delete with the deleted note id', async () => {
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+
+    const pending = store.deleteNote('note-1');
+    respondLast();
+    await pending;
+
+    expect(notified).toEqual(['note-1']);
+  });
+});
+
+describe('group deletion notifications', () => {
+  function respond(result: unknown): void {
+    const worker = FakeWorker.instances[0]!;
+    worker.respond({
+      id: worker.posted[worker.posted.length - 1]!.id,
+      ok: true,
+      result,
+    });
+  }
+
+  it('notifies once per affected note', async () => {
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+
+    const pending = store.deleteGroup('group-1');
+    respond(['note-1', 'note-2']);
+    await pending;
+
+    expect(notified).toEqual(['note-1', 'note-2']);
+  });
+
+  it('stays silent for the anonymous workspace', async () => {
+    const store = await loadStore();
+    store.setLocalUser(null);
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+
+    const pending = store.deleteGroup('group-1');
+    respond(['note-1']);
+    await pending;
+
+    expect(notified).toEqual([]);
+  });
+});
+
 describe('worker failures', () => {
   it('rejects every pending operation when the worker crashes', async () => {
     const store = await loadStore();
