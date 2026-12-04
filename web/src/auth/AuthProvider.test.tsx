@@ -10,6 +10,7 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from '../local/protocol';
+import { setLocalUser } from '../local/store';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
@@ -20,6 +21,13 @@ vi.mock('../api', () => ({
   startDemo: vi.fn(),
   deleteAccount: vi.fn(),
 }));
+
+vi.mock('../local/store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../local/store')>();
+  return { ...actual, setLocalUser: vi.fn(actual.setLocalUser) };
+});
+
+const mockedSetLocalUser = vi.mocked(setLocalUser);
 
 // The store leads in a single-tab test: the router fake elects it, and the
 // dedicated worker fake answers every request with an empty result.
@@ -177,8 +185,14 @@ describe('account deletion', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
 
     await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() =>
+      expect(mockedSetLocalUser).toHaveBeenLastCalledWith(null),
+    );
     expect(
       await screen.findByText('Capture thoughts in seconds.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Try demo' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Account' }),
