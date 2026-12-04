@@ -39,11 +39,26 @@ vi.mock('./notes-db', () => ({
   deleteGroup: mocks.deleteGroup,
 }));
 
-const posted: WorkerResponse[] = [];
-let onmessage: (event: { data: WorkerRequest }) => void;
+class FakePort {
+  messages: WorkerResponse[] = [];
+  onmessage: ((event: { data: WorkerRequest }) => void) | null = null;
+
+  postMessage(message: WorkerResponse): void {
+    this.messages.push(message);
+  }
+
+  send(request: WorkerRequest): void {
+    this.onmessage?.({ data: request });
+  }
+
+  last(): WorkerResponse {
+    return this.messages[this.messages.length - 1]!;
+  }
+}
+
+let onconnect: ((event: { ports: MessagePort[] }) => void) | null;
 
 beforeEach(async () => {
-  posted.length = 0;
   vi.clearAllMocks();
   mocks.installOpfsSAHPoolVfs.mockResolvedValue({
     OpfsSAHPoolDb: class {
@@ -53,20 +68,23 @@ beforeEach(async () => {
     },
   });
 
-  vi.stubGlobal('postMessage', (message: WorkerResponse) => {
-    posted.push(message);
-  });
   vi.resetModules();
   await import('./sqlite-worker');
-  onmessage = (self as unknown as { onmessage: typeof onmessage }).onmessage;
+  onconnect = (self as unknown as { onconnect: typeof onconnect }).onconnect;
 });
 
-async function send(request: WorkerRequest) {
-  onmessage({ data: request });
+function connect(): FakePort {
+  const port = new FakePort();
+  onconnect?.({ ports: [port as unknown as MessagePort] });
+  return port;
+}
+
+async function send(port: FakePort, request: WorkerRequest) {
+  port.send(request);
   await vi.waitFor(() => {
-    expect(posted).toHaveLength(1);
+    expect(port.messages).toHaveLength(1);
   });
-  return posted[0]!;
+  return port.last();
 }
 
 describe('sqlite worker', () => {
@@ -74,7 +92,7 @@ describe('sqlite worker', () => {
     const note = { id: 'note-1' };
     mocks.createNote.mockReturnValue(note);
 
-    const response = await send({
+    const response = await send(connect(), {
       id: 1,
       userId: 'user-1',
       op: 'createNote',
@@ -110,7 +128,7 @@ describe('sqlite worker', () => {
     };
     operations[expected as keyof typeof operations].mockReturnValue('result');
 
-    const response = await send({
+    const response = await send(connect(), {
       id: 2,
       userId: 'user-2',
       op,
@@ -122,13 +140,53 @@ describe('sqlite worker', () => {
   });
 });
 
+describe('multiple connected tabs', () => {
+  it('serves two tabs from the same database', async () => {
+    mocks.createNote.mockReturnValue({ id: 'note-1' });
+    const created = await send(connect(), {
+      id: 1,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
+    expect(created).toEqual({ id: 1, ok: true, result: { id: 'note-1' } });
+
+    mocks.listNotes.mockReturnValue(['note-1']);
+    const listed = await send(connect(), {
+      id: 2,
+      userId: 'user-1',
+      op: 'listNotes',
+      group: 'home',
+    });
+    expect(listed).toEqual({ id: 2, ok: true, result: ['note-1'] });
+
+    expect(mocks.sqliteDatabase).toHaveBeenCalledTimes(1);
+  });
+
+  it('routes each response to the requesting tab only', async () => {
+    mocks.listGroups.mockReturnValue([]);
+    const firstTab = connect();
+    const secondTab = connect();
+
+    firstTab.send({ id: 1, userId: 'user-1', op: 'listGroups' });
+    secondTab.send({ id: 2, userId: 'user-1', op: 'listGroups' });
+
+    await vi.waitFor(() => {
+      expect(firstTab.messages).toHaveLength(1);
+      expect(secondTab.messages).toHaveLength(1);
+    });
+    expect(firstTab.last().id).toBe(1);
+    expect(secondTab.last().id).toBe(2);
+  });
+});
+
 describe('sqlite worker errors', () => {
-  it('reports operation errors back to the main thread', async () => {
+  it('reports operation errors back to the requesting tab', async () => {
     mocks.createNote.mockImplementation(() => {
       throw new Error('Note not found');
     });
 
-    const response = await send({
+    const response = await send(connect(), {
       id: 3,
       userId: 'user-3',
       op: 'createNote',
@@ -142,7 +200,7 @@ describe('sqlite worker errors', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.installOpfsSAHPoolVfs.mockRejectedValue(new Error('no OPFS'));
 
-    const response = await send({
+    const response = await send(connect(), {
       id: 4,
       userId: 'user-4',
       op: 'listGroups',
@@ -162,7 +220,7 @@ describe('sqlite worker errors', () => {
       throw 'plain failure';
     });
 
-    const response = await send({
+    const response = await send(connect(), {
       id: 5,
       userId: 'user-5',
       op: 'listGroups',

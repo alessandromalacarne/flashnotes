@@ -12,7 +12,7 @@ let resolveInitialUser: ((userId: string | null) => void) | null = null;
 let initialUser: Promise<string | null> | null = new Promise((resolve) => {
   resolveInitialUser = resolve;
 });
-let worker: Worker | null = null;
+let worker: SharedWorker | null = null;
 let mutationSync: ((noteId: string) => void) | null = null;
 let nextRequestId = 1;
 const pending = new Map<
@@ -50,16 +50,17 @@ function receive(event: MessageEvent<WorkerResponse>): void {
   }
 }
 
-function getWorker(): Worker {
+function getWorker(): SharedWorker {
   if (worker) {
     return worker;
   }
 
   try {
-    const created = new Worker(new URL('./sqlite-worker.ts', import.meta.url), {
-      type: 'module',
-    });
-    created.onmessage = receive;
+    const created = new SharedWorker(
+      new URL('./sqlite-worker.ts', import.meta.url),
+      { type: 'module' },
+    );
+    created.port.onmessage = receive;
     created.onerror = () => {
       failAll(new Error(STORAGE_UNAVAILABLE));
       worker = null;
@@ -72,7 +73,7 @@ function getWorker(): Worker {
 }
 
 function callAs<T>(userId: string, operation: LocalOperation): Promise<T> {
-  let active: Worker;
+  let active: SharedWorker;
   try {
     active = getWorker();
   } catch (cause) {
@@ -90,7 +91,7 @@ function callAs<T>(userId: string, operation: LocalOperation): Promise<T> {
         id,
         userId,
       };
-      active.postMessage(request);
+      active.port.postMessage(request);
     } catch {
       pending.delete(id);
       worker = null;
