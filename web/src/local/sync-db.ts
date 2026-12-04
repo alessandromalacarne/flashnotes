@@ -81,9 +81,10 @@ export function readSyncNote(
   };
 }
 
-// The push response is the server's merged state, so a server copy at the same
-// timestamp still wins: the merge already tie-broke it. Only a strictly older
-// server copy is ignored.
+// The push response is the server's merged state, already resolved by the
+// server's tie-break (tombstone, then canonical text), so a server copy at
+// the same timestamp is applied as-is. Only a strictly older server copy
+// is ignored.
 export function applyServerNotes(db: LocalDatabase, notes: SyncNote[]): void {
   db.transaction(() => {
     for (const note of notes) {

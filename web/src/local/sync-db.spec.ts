@@ -93,10 +93,13 @@ describe('applyServerNotes', () => {
     expect(listNotes(db, 'home')[0]!.updatedAt).toBe(localUpdatedAt);
   });
 
-  it('takes the server copy on an equal timestamp so devices converge', () => {
+  it('applies the server note on an equal timestamp per the server tie-break', () => {
     createNote(db, 'local version @home');
     const [local] = listNotes(db, 'home');
 
+    // The server resolved this tie (tombstone, then canonical text);
+    // 'server tie-break' is lexicographically greater than 'local version',
+    // so the returned server copy is the winner.
     applyServerNotes(db, [
       serverNote({
         id: local!.id,
