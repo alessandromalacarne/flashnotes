@@ -158,8 +158,11 @@ export function listGroups(): Promise<GroupWithCount[]> {
   return call({ op: 'listGroups' });
 }
 
-export function deleteGroup(groupId: string): Promise<void> {
-  return call({ op: 'deleteGroup', groupId });
+export async function deleteGroup(groupId: string): Promise<void> {
+  const noteIds = await call<string[]>({ op: 'deleteGroup', groupId });
+  for (const noteId of noteIds) {
+    notifyMutation(noteId);
+  }
 }
 
 export function readAllNotes(): Promise<SyncNote[]> {

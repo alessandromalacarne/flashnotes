@@ -255,13 +255,31 @@ export function seedDemoData(db: LocalDatabase): void {
   }
 }
 
-export function deleteGroup(db: LocalDatabase, groupId: string): void {
-  db.transaction(() => {
+export function deleteGroup(db: LocalDatabase, groupId: string): string[] {
+  return db.transaction(() => {
     if (db.all('SELECT 1 FROM groups WHERE id = ?', [groupId]).length === 0) {
       throw new Error('Group not found');
     }
 
+    const rows = db.all(
+      `SELECT DISTINCT note_groups.note_id
+       FROM note_groups
+       JOIN notes ON notes.id = note_groups.note_id
+       WHERE note_groups.group_id = ? AND notes.deleted_at IS NULL`,
+      [groupId],
+    );
+    const noteIds = rows.map((row) => String(row[0]));
+    if (noteIds.length > 0) {
+      const placeholders = noteIds.map(() => '?').join(', ');
+      db.run(`UPDATE notes SET updated_at = ? WHERE id IN (${placeholders})`, [
+        new Date().toISOString(),
+        ...noteIds,
+      ]);
+    }
+
     db.run('DELETE FROM note_groups WHERE group_id = ?', [groupId]);
     db.run('DELETE FROM groups WHERE id = ?', [groupId]);
+
+    return noteIds;
   });
 }

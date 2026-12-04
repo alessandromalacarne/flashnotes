@@ -119,8 +119,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case 'listGroups':
       return listGroups(db);
     case 'deleteGroup':
-      deleteGroup(db, request.groupId);
-      return undefined;
+      return deleteGroup(db, request.groupId);
     case 'readAllNotes':
       return readAllNotes(db);
     case 'readSyncNote':
