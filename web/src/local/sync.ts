@@ -1,0 +1,61 @@
+import { pushSync } from '../api';
+import {
+  applyServerNotes,
+  readAllNotes,
+  readSyncNote,
+  setMutationSync,
+} from './store';
+import { MAX_SYNC_NOTES_PER_PUSH } from '@flashnotes/core';
+import type { SyncNote } from './protocol';
+
+// Sync only runs for a signed-in, non-demo account: demo accounts are rejected
+// by the API and the anonymous workspace never leaves the browser.
+let enabled = false;
+
+// Pushes the whole local database (tombstones included) in bounded batches and
+// applies each merged response, so one call both uploads local changes and
+// downloads everything the other devices have. Errors propagate: callers
+// decide whether a failed sync stays silent.
+export async function initialSync(): Promise<void> {
+  const local = await readAllNotes();
+
+  for (let start = 0; start < local.length; start += MAX_SYNC_NOTES_PER_PUSH) {
+    await pushAndApply(local.slice(start, start + MAX_SYNC_NOTES_PER_PUSH));
+  }
+
+  if (local.length === 0) {
+    await pushAndApply([]);
+  }
+}
+
+// Fires after every local mutation: one note in, the merged state back.
+export async function syncNoteChange(note: SyncNote): Promise<void> {
+  await pushAndApply([note]);
+}
+
+export function enableSync(): void {
+  enabled = true;
+  setMutationSync((noteId) => {
+    void pushChangedNote(noteId).catch(() => undefined);
+  });
+}
+
+export function disableSync(): void {
+  enabled = false;
+}
+
+async function pushChangedNote(noteId: string): Promise<void> {
+  if (!enabled) {
+    return;
+  }
+
+  const note = await readSyncNote(noteId);
+  if (note !== null) {
+    await syncNoteChange(note);
+  }
+}
+
+async function pushAndApply(notes: SyncNote[]): Promise<void> {
+  const state = await pushSync(notes);
+  await applyServerNotes(state.notes);
+}

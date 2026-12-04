@@ -1,3 +1,4 @@
+import type { SyncNote } from '../api';
 import type { Group, GroupWithCount, Note } from './notes-db';
 import type { LocalOperation, WorkerRequest, WorkerResponse } from './protocol';
 import { STORAGE_UNAVAILABLE } from './protocol';
@@ -12,6 +13,7 @@ let initialUser: Promise<string | null> | null = new Promise((resolve) => {
   resolveInitialUser = resolve;
 });
 let worker: SharedWorker | null = null;
+let mutationSync: ((noteId: string) => void) | null = null;
 let nextRequestId = 1;
 const pending = new Map<
   number,
@@ -114,28 +116,66 @@ function callWithUser<T>(
   return callAs(localUserId ?? BROWSER_DATABASE_ID, operation);
 }
 
-export function createNote(content: string): Promise<Note> {
-  return call({ op: 'createNote', content });
+// The sync engine registers a fire-and-forget handler here; the store stays
+// free of network code and only reports which note changed.
+export function setMutationSync(
+  handler: ((noteId: string) => void) | null,
+): void {
+  mutationSync = handler;
+}
+
+function notifyMutation(noteId: string): void {
+  // The anonymous workspace never syncs.
+  if (currentUserId !== null) {
+    mutationSync?.(noteId);
+  }
+}
+
+export async function createNote(content: string): Promise<Note> {
+  const note = await call<Note>({ op: 'createNote', content });
+  notifyMutation(note.id);
+  return note;
 }
 
 export function listNotes(group: string): Promise<Note[]> {
   return call({ op: 'listNotes', group });
 }
 
-export function updateNote(noteId: string, content: string): Promise<Note> {
-  return call({ op: 'updateNote', noteId, content });
+export async function updateNote(
+  noteId: string,
+  content: string,
+): Promise<Note> {
+  const note = await call<Note>({ op: 'updateNote', noteId, content });
+  notifyMutation(note.id);
+  return note;
 }
 
-export function deleteNote(noteId: string): Promise<void> {
-  return call({ op: 'deleteNote', noteId });
+export async function deleteNote(noteId: string): Promise<void> {
+  await call({ op: 'deleteNote', noteId });
+  notifyMutation(noteId);
 }
 
 export function listGroups(): Promise<GroupWithCount[]> {
   return call({ op: 'listGroups' });
 }
 
-export function deleteGroup(groupId: string): Promise<void> {
-  return call({ op: 'deleteGroup', groupId });
+export async function deleteGroup(groupId: string): Promise<void> {
+  const noteIds = await call<string[]>({ op: 'deleteGroup', groupId });
+  for (const noteId of noteIds) {
+    notifyMutation(noteId);
+  }
+}
+
+export function readAllNotes(): Promise<SyncNote[]> {
+  return call({ op: 'readAllNotes' });
+}
+
+export function readSyncNote(noteId: string): Promise<SyncNote | null> {
+  return call({ op: 'readSyncNote', noteId });
+}
+
+export function applyServerNotes(notes: SyncNote[]): Promise<void> {
+  return call({ op: 'applyServerNotes', notes });
 }
 
 // Both demo operations address a user directly: entry prepares the database

@@ -51,9 +51,23 @@ export function migrate(db: LocalDatabase): void {
     CREATE TABLE IF NOT EXISTS notes (
       id TEXT PRIMARY KEY NOT NULL,
       content TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      updated_at TEXT,
+      deleted_at TEXT
     )
   `);
+  // Databases created before sync lack the sync columns; ALTER TABLE only runs
+  // when the columns are missing so re-opening an up-to-date database is free.
+  const columns = db
+    .all('PRAGMA table_info(notes)')
+    .map((row) => String(row[1]));
+  if (!columns.includes('updated_at')) {
+    db.run('ALTER TABLE notes ADD COLUMN updated_at TEXT');
+    db.run('UPDATE notes SET updated_at = created_at WHERE updated_at IS NULL');
+  }
+  if (!columns.includes('deleted_at')) {
+    db.run('ALTER TABLE notes ADD COLUMN deleted_at TEXT');
+  }
   db.run(`
     CREATE TABLE IF NOT EXISTS groups (
       id TEXT PRIMARY KEY NOT NULL,

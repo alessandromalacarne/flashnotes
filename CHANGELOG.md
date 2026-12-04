@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.4.0...v0.5.0) (2026-12-04)
+
+
+### Added
+
+* **core:** share the sync push limit ([bdc9896](https://github.com/alessandromalacarne/flashnotes/commit/bdc98961ac28524f50ca21315e5b1b6dbceebaaa))
+* **web:** call the sync endpoints ([90e7ebc](https://github.com/alessandromalacarne/flashnotes/commit/90e7ebc3fe0bea0d29b9e6f008cd2f759d489c8e))
+* **web:** make the local notes database sync-ready ([863b791](https://github.com/alessandromalacarne/flashnotes/commit/863b791ca1cf2f28607e364a55834525d8146d67))
+* **web:** read and apply the server's merged sync state locally ([96c5617](https://github.com/alessandromalacarne/flashnotes/commit/96c5617789db75abdffc32b27d39128f2da82baf))
+* **web:** sync local notes on load and after every mutation ([6801e5e](https://github.com/alessandromalacarne/flashnotes/commit/6801e5e1f4d1dd0e5b5f1a7ddee85829ad3bba81))
+* **web:** sync local notes with the server through /sync ([d613030](https://github.com/alessandromalacarne/flashnotes/commit/d613030f2bb5e9f7452c14760f0fe984e35fdc9a))
+
+
+### Fixed
+
+* **web:** sync group deletions to the server ([9b5b78a](https://github.com/alessandromalacarne/flashnotes/commit/9b5b78a836b7b3b9cc3bf0b78df1a2792881d56f))
+
 ## [0.4.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.3.1...v0.4.0) (2026-12-03)
 
 

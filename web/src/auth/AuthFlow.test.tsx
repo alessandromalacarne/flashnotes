@@ -14,6 +14,7 @@ vi.mock('../api', () => ({
 }));
 
 vi.mock('../local/store', () => ({
+  setMutationSync: vi.fn(),
   createNote: vi.fn(),
   deleteNote: vi.fn(),
   deleteGroup: vi.fn(),
@@ -55,6 +56,7 @@ beforeEach(() => {
     id: 'note-1',
     content: 'hello',
     createdAt: '2026-10-14T00:00:00.000Z',
+    updatedAt: '2026-10-14T00:00:00.000Z',
     groups: [],
   });
   mockedListNotes.mockResolvedValue([]);

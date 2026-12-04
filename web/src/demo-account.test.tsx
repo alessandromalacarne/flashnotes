@@ -47,6 +47,7 @@ vi.mock('./api', () => ({
 }));
 
 vi.mock('./local/store', () => ({
+  setMutationSync: vi.fn(),
   createNote: mocks.createNote,
   updateNote: mocks.updateNote,
   deleteNote: mocks.deleteNote,
