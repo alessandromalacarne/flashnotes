@@ -294,6 +294,43 @@ describe('mutation notifications', () => {
   });
 });
 
+describe('group deletion notifications', () => {
+  function respond(result: unknown): void {
+    const worker = FakeWorker.instances[0]!;
+    worker.respond({
+      id: worker.posted[worker.posted.length - 1]!.id,
+      ok: true,
+      result,
+    });
+  }
+
+  it('notifies once per affected note', async () => {
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+
+    const pending = store.deleteGroup('group-1');
+    respond(['note-1', 'note-2']);
+    await pending;
+
+    expect(notified).toEqual(['note-1', 'note-2']);
+  });
+
+  it('stays silent for the anonymous workspace', async () => {
+    const store = await loadStore();
+    store.setLocalUser(null);
+    const notified: string[] = [];
+    store.setMutationSync((noteId) => notified.push(noteId));
+
+    const pending = store.deleteGroup('group-1');
+    respond(['note-1']);
+    await pending;
+
+    expect(notified).toEqual([]);
+  });
+});
+
 describe('worker failures', () => {
   it('rejects every pending operation when the worker crashes', async () => {
     const store = await loadStore();

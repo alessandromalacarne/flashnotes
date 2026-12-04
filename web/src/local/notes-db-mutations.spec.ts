@@ -147,6 +147,33 @@ describe('deleteGroup', () => {
     expect(remaining!.content).toBe('buy coffee');
     expect(remaining!.groups.map((group) => group.name)).toEqual(['work']);
   });
+
+  it('bumps updatedAt on live linked notes and returns their ids', () => {
+    vi.useFakeTimers();
+    try {
+      const affected = createNote(db, 'buy coffee @home @work');
+      const other = createNote(db, 'untouched @work');
+      const before = listNotes(db, 'work').find(
+        (n) => n.id === affected.id,
+      )!.updatedAt;
+      vi.advanceTimersByTime(1);
+
+      const home = listGroups(db).find((group) => group.name === 'home')!;
+      const changed = deleteGroup(db, home.id);
+
+      expect(changed).toEqual([affected.id]);
+      const [remaining] = listNotes(db, 'work').filter(
+        (n) => n.id === affected.id,
+      );
+      expect(remaining!.updatedAt > before).toBe(true);
+      const [untouched] = listNotes(db, 'work').filter(
+        (n) => n.id === other.id,
+      );
+      expect(untouched!.updatedAt).toBe(other.updatedAt);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('unknown ids', () => {
