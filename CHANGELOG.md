@@ -5,6 +5,35 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.5.1...v0.6.0) (2026-12-13)
+
+
+### Added
+
+* **api:** ship prisma as a production dependency ([ab34cef](https://github.com/alessandromalacarne/flashnotes/commit/ab34cef8541b687bf2f8dc631c68046e340a697d))
+* **deploy:** add server deploy script and units ([ed47fe9](https://github.com/alessandromalacarne/flashnotes/commit/ed47fe95cffcb799a8523c695e04fb6a214e6595))
+* **deploy:** latch checksum mismatch after 3 tries ([25f2abb](https://github.com/alessandromalacarne/flashnotes/commit/25f2abb1f01c83f11755cc6f4767127fa060a5fc))
+* **deploy:** pull release assets instead of SSH push ([5f0c153](https://github.com/alessandromalacarne/flashnotes/commit/5f0c1535e1ea1b85ca7e5345311df6bc76bc1d49))
+* **deploy:** start the production stack at boot ([7b61806](https://github.com/alessandromalacarne/flashnotes/commit/7b61806956ee9812e38c3cfbd0cdbf57eec4e6e8))
+* **web:** delete account from the account menu ([cbaf998](https://github.com/alessandromalacarne/flashnotes/commit/cbaf99838c23673b97c662f0bc6e257ba6a0d344))
+
+
+### Fixed
+
+* **deploy:** align install steps and pull unit with timer ([b46df80](https://github.com/alessandromalacarne/flashnotes/commit/b46df801d73f44f164c5fa6b41738223a7f840c7))
+* **deploy:** append system PATH instead of prepending in deploy.sh ([bff917f](https://github.com/alessandromalacarne/flashnotes/commit/bff917f6b77f875cf643957c04d1dfcbdad125c7))
+* **deploy:** enumerate PostgreSQL versions in sudoers for sudo-rs ([0ccfa91](https://github.com/alessandromalacarne/flashnotes/commit/0ccfa913cd6ae376e7db598d6eaca3759bbffcbb))
+* **deploy:** enumerate PostgreSQL versions in sudoers for sudo-rs ([f214e57](https://github.com/alessandromalacarne/flashnotes/commit/f214e575551b986200080650cdcff4c3c6e5a4e9))
+* **deploy:** keep previous release outside prune budget ([30f98af](https://github.com/alessandromalacarne/flashnotes/commit/30f98afcc443769c5f9a527ac2d993bdd865d8aa))
+* **deploy:** scope sudoers to exact pg.sh invocations ([1c2bf87](https://github.com/alessandromalacarne/flashnotes/commit/1c2bf87319d0438fe2a9e1838be9e2fe20377701))
+* **web:** surface account deletion failures in the menu ([a84cc17](https://github.com/alessandromalacarne/flashnotes/commit/a84cc17dc8e97f8bb9d6eae63f513741af398e29))
+
+
+### Changed
+
+* **web:** extract session actions from AuthProvider ([fabdf1b](https://github.com/alessandromalacarne/flashnotes/commit/fabdf1beabedc60c03d445a1c223646d70539c86))
+* **web:** extract session actions from AuthProvider ([0f7dfc6](https://github.com/alessandromalacarne/flashnotes/commit/0f7dfc6129d0eea38169c97661b757c1a90ab538))
+
 ## [0.5.1](https://github.com/alessandromalacarne/flashnotes/compare/v0.5.0...v0.5.1) (2026-12-13)
 
 
