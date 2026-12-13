@@ -62,7 +62,7 @@ deploy path; no inbound port is opened.
 ```bash
 # 1. Directories
 sudo mkdir -p /srv/flashnotes/releases /etc/flashnotes
-sudo chown ubuntu:ubuntu /srv/flashnotes
+sudo chown ubuntu:ubuntu /srv/flashnotes /srv/flashnotes/releases
 
 # 2. Environment (values migrated from the old api/.env; URL-encode passwords)
 sudo install -m 600 -o ubuntu -g ubuntu /dev/null /etc/flashnotes/api.env
@@ -169,6 +169,11 @@ journalctl -u flashnotes-api -n 50 --no-pager
 - **Nothing deploys and the poller logs "no deploy asset yet":** the publish
   job has not uploaded (still running, failed, or held at the `production`
   environment approval). Check the workflow run.
+- **Permission denied moving the staging release:** the poller cannot move
+  `.pull.XXXXXX/staging` into `releases/<tag>` when `releases/` is still
+  root-owned (step 1 must chown it to `ubuntu`). Fix with
+  `sudo chown ubuntu:ubuntu /srv/flashnotes/releases` and rerun the poller;
+  this failure does not latch the tag into `.pull-failed`.
 - **Checksum mismatch:** retried on the next polls first — a mismatch can
   be a half-replaced asset pair while a `--clobber` retry is still landing,
   which then heals itself under the same tag. Only after 3 consecutive
