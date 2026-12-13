@@ -59,17 +59,21 @@ check "fresh cluster: pg.sh start succeeds" "$?"
 start_conf_is auto; check "fresh cluster created with auto" $?
 
 # Sudoers must cover exactly the privileged pg.sh invocations: cluster name
-# and verb pinned, only the detected PostgreSQL version (and pg_createcluster's
-# optional port) wildcarded. The reset path needs pg_dropcluster too.
+# and verb pinned, PostgreSQL versions enumerated (14-18) instead of
+# wildcarded — sudo-rs, Ubuntu 26.04's default sudo, rejects wildcards in
+# command arguments, and pg.sh detects the version from /usr/lib/postgresql.
+# The only wildcard left is pg_createcluster's trailing *, covering the
+# optional --port and -- --auth=trust -U postgres suffix. The reset path
+# needs pg_dropcluster too. Checks below pin the PGVER=17 entries.
 SUDOERS="$SCRIPT_DIR/../deploy/flashnotes.sudoers"
 if command -v visudo >/dev/null 2>&1; then
-  visudo -cf "$SUDOERS" >/dev/null 2>&1; check "sudoers parses" $?
+  visudo -cf "$SUDOERS"; check "sudoers parses" $?
 fi
-grep -Fq '/usr/bin/pg_ctlcluster * flashnotes start' "$SUDOERS"; check "sudoers allows pg_ctlcluster start" $?
-grep -Fq '/usr/bin/pg_ctlcluster * flashnotes stop' "$SUDOERS"; check "sudoers allows pg_ctlcluster stop" $?
-grep -Fq '/usr/bin/pg_createcluster * flashnotes --start-conf=auto *' "$SUDOERS"; check "sudoers allows pg_createcluster auto" $?
-grep -Fq '/usr/bin/pg_dropcluster --stop * flashnotes' "$SUDOERS"; check "sudoers allows pg_dropcluster reset" $?
-grep -Eq '/usr/bin/pg_(ctl|create)cluster \*([,]|$)' "$SUDOERS"; [ $? -ne 0 ]; check "sudoers has no bare pg wildcard entries" $?
+grep -Fq '/usr/bin/pg_ctlcluster 17 flashnotes start' "$SUDOERS"; check "sudoers allows pg_ctlcluster start" $?
+grep -Fq '/usr/bin/pg_ctlcluster 17 flashnotes stop' "$SUDOERS"; check "sudoers allows pg_ctlcluster stop" $?
+grep -Fq '/usr/bin/pg_createcluster 17 flashnotes --start-conf=auto *' "$SUDOERS"; check "sudoers allows pg_createcluster auto" $?
+grep -Fq '/usr/bin/pg_dropcluster --stop 17 flashnotes' "$SUDOERS"; check "sudoers allows pg_dropcluster reset" $?
+grep -Eq '/usr/bin/pg_(ctl|create|drop)cluster \*' "$SUDOERS"; [ $? -ne 0 ]; check "sudoers has no version wildcard entries" $?
 
 rm -rf "$ROOT"
 if [ "$failures" -gt 0 ]; then echo "$failures failure(s)"; exit 1; fi

@@ -1,7 +1,17 @@
 # Installed as /etc/sudoers.d/flashnotes (validate with `visudo -c` first).
 # Scoped NOPASSWD for the ubuntu user: the deploy.sh and pg.sh invocations
-# needed to run unattended, with the cluster name and verb pinned. The only
-# wildcards are the PostgreSQL version pg.sh detects and pg_createcluster's
-# optional port argument. Nothing else — no shell, no arbitrary systemctl
-# verbs, no other clusters.
-ubuntu ALL=(root) NOPASSWD: /usr/bin/systemctl restart flashnotes-api, /usr/bin/systemctl stop flashnotes-api, /usr/bin/systemctl start redis-server, /usr/bin/pg_ctlcluster * flashnotes start, /usr/bin/pg_ctlcluster * flashnotes stop, /usr/bin/pg_createcluster * flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop * flashnotes
+# needed to run unattended, with the cluster name and verb pinned. PostgreSQL
+# versions are enumerated, not wildcarded: sudo-rs (Ubuntu 26.04's default
+# sudo) rejects wildcards in command arguments, and pg.sh detects the version
+# from /usr/lib/postgresql — add the new version's line when the server's
+# PostgreSQL major version changes. The only wildcard left is the trailing *
+# on pg_createcluster, covering pg.sh's optional --port argument and the
+# `-- --auth=trust -U postgres` suffix, which both sudo implementations
+# accept. Nothing else — no shell, no arbitrary systemctl verbs, no other
+# clusters.
+ubuntu ALL=(root) NOPASSWD: /usr/bin/systemctl restart flashnotes-api, /usr/bin/systemctl stop flashnotes-api, /usr/bin/systemctl start redis-server
+ubuntu ALL=(root) NOPASSWD: /usr/bin/pg_ctlcluster 14 flashnotes start, /usr/bin/pg_ctlcluster 14 flashnotes stop, /usr/bin/pg_createcluster 14 flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop 14 flashnotes
+ubuntu ALL=(root) NOPASSWD: /usr/bin/pg_ctlcluster 15 flashnotes start, /usr/bin/pg_ctlcluster 15 flashnotes stop, /usr/bin/pg_createcluster 15 flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop 15 flashnotes
+ubuntu ALL=(root) NOPASSWD: /usr/bin/pg_ctlcluster 16 flashnotes start, /usr/bin/pg_ctlcluster 16 flashnotes stop, /usr/bin/pg_createcluster 16 flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop 16 flashnotes
+ubuntu ALL=(root) NOPASSWD: /usr/bin/pg_ctlcluster 17 flashnotes start, /usr/bin/pg_ctlcluster 17 flashnotes stop, /usr/bin/pg_createcluster 17 flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop 17 flashnotes
+ubuntu ALL=(root) NOPASSWD: /usr/bin/pg_ctlcluster 18 flashnotes start, /usr/bin/pg_ctlcluster 18 flashnotes stop, /usr/bin/pg_createcluster 18 flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop 18 flashnotes
