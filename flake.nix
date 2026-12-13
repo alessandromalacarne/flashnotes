@@ -22,6 +22,12 @@
             postgresql_17
             prisma_7
             prisma-engines
+            # playwright-test is the nixpkgs Playwright CLI with browsers
+            # prebuilt in $PLAYWRIGHT_BROWSERS_PATH, so the two-tab e2e tests
+            # run inside `nix develop` without `playwright install` or system
+            # Chromium packages. The npm-side `@playwright/test` import in
+            # web/ stays a plain devDependency.
+            playwright-test
           ];
 
           # On NixOS, Prisma needs the schema-engine from nixpkgs;
