@@ -41,7 +41,8 @@ server ──outbound HTTPS, every 5 min──▶ api.github.com / github.com
 | `/var/www/flashnotes`                     | After cutover: symlink to `/srv/flashnotes/current/web/dist`   |
 | `/srv/flashnotes/deploy/pull-release.sh`  | Installed poller (manual updates, unlike `deploy.sh` which ships in each release) |
 | `/srv/flashnotes/.pull-deployed`          | Last tag the poller deployed; a matching latest release with a different `current` means a manual rollback — respected |
-| `/srv/flashnotes/.pull-failed`            | Tag whose download/checksum/deploy failed; never retried automatically. Delete to force a retry |
+| `/srv/flashnotes/.pull-failed`            | Tag latched after repeated checksum mismatches or a deploy failure; never retried automatically. Delete to force a retry |
+| `/srv/flashnotes/.pull-checksum-failures` | Tag + consecutive checksum-mismatch count; a matching pair clears it, the third mismatch latches the tag above |
 
 The release keeps the repository layout because `api` resolves
 `@flashnotes/core` through a relative `file:../core` symlink in
@@ -164,10 +165,16 @@ journalctl -u flashnotes-api -n 50 --no-pager
 - **Nothing deploys and the poller logs "no deploy asset yet":** the publish
   job has not uploaded (still running, failed, or held at the `production`
   environment approval). Check the workflow run.
-- **Checksum mismatch / deploy failure:** the tag lands in `.pull-failed`
-  and is never retried automatically; the old release keeps serving. Fix
-  forward with a new release, or delete `.pull-failed` to force a retry
-  after fixing the cause. Read `journalctl -u flashnotes-deploy-pull`.
+- **Checksum mismatch:** retried on the next polls first — a mismatch can
+  be a half-replaced asset pair while a `--clobber` retry is still landing,
+  which then heals itself under the same tag. Only after 3 consecutive
+  mismatches does the tag land in `.pull-failed`. The old release keeps
+  serving throughout; delete `.pull-failed` to force a retry after fixing
+  the cause. Read `journalctl -u flashnotes-deploy-pull`.
+- **Deploy failure:** the tag lands in `.pull-failed` and is never retried
+  automatically; the old release keeps serving. Fix forward with a new
+  release, or delete `.pull-failed` to force a retry after fixing the
+  cause. Read `journalctl -u flashnotes-deploy-pull`.
 - **Migration failure:** the deploy aborts before the flip; the old release
   keeps serving. The release directory is left in place for inspection.
 - **Health-check failure:** the script flips `current` back and restarts the
