@@ -1,0 +1,19 @@
+[Unit]
+Description=flashnotes API
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/srv/flashnotes/current/api
+EnvironmentFile=/etc/flashnotes/api.env
+ExecStart=/usr/bin/node dist/main
+Restart=on-failure
+RestartSec=5
+
+# Installed now, enabled never (for now): deploys are automatic, boot
+# persistence is not — see DEPLOY.md. Run `systemctl enable` only if that
+# policy ever changes.
+[Install]
+WantedBy=multi-user.target
