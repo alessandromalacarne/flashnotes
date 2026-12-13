@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.6.0...v0.7.0) (2026-12-13)
+
+
+### Added
+
+* **web:** add a notes-changed channel for tabs ([a65a40d](https://github.com/alessandromalacarne/flashnotes/commit/a65a40d9d9c77f6bfaa89903a8c6e97f98845e19))
+* **web:** inform open pages when notes change ([85c002a](https://github.com/alessandromalacarne/flashnotes/commit/85c002acda2cefb714a1337091149d7e70fa3a33))
+* **web:** use feather image as app logo ([1bae8ac](https://github.com/alessandromalacarne/flashnotes/commit/1bae8ac379167d658a7f43a6250ced2762997f93))
+* **web:** use feather image as app logo ([adbfc09](https://github.com/alessandromalacarne/flashnotes/commit/adbfc09857ce120dd6761662643ec4057f19edea))
+
+
+### Fixed
+
+* normalize group lookups; rename request ids; correct routing docs ([1b332af](https://github.com/alessandromalacarne/flashnotes/commit/1b332afd44e7c5da6b6e659a790d7e4bfb20d8b6))
+* **web:** drop the stale sync-unavailable copy ([863d1ba](https://github.com/alessandromalacarne/flashnotes/commit/863d1bad5547afba47aa9aafdb9ee3a79fe2eaf0))
+* **web:** drop the stale sync-unavailable copy ([0f09498](https://github.com/alessandromalacarne/flashnotes/commit/0f09498e822b8c954a24568990657b5b6fc0579d))
+* **web:** inform open pages when notes change ([aff45fa](https://github.com/alessandromalacarne/flashnotes/commit/aff45fadec1f3fc01fc473d9e016154e416310bc))
+
 ## [0.6.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.5.1...v0.6.0) (2026-12-13)
 
 
