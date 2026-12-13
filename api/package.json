@@ -22,8 +22,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
-    "db:seed": "node prisma/seed.mjs"
+    "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
     "@flashnotes/core": "file:../core",
