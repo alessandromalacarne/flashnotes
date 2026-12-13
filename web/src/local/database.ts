@@ -43,8 +43,8 @@ export function sqliteDatabase(db: Database): LocalDatabase {
   };
 }
 
-// The schema mirrors the server's Note/Group models minus the user columns:
-// accounts and the anonymous browser workspace use separate database files.
+// The schema mirrors the fields a sync note carries: accounts and the
+// anonymous browser workspace use separate database files.
 export function migrate(db: LocalDatabase): void {
   db.run('PRAGMA foreign_keys = ON');
   db.run(`
