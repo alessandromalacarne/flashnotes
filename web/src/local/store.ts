@@ -7,6 +7,11 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from './protocol';
+import {
+  broadcastNotesChanged,
+  notifyNotesChanged,
+  setNotesChangedUserIdProvider,
+} from './notes-changed';
 import { STORAGE_UNAVAILABLE } from './protocol';
 
 export type { Group, GroupWithCount, Note };
@@ -439,9 +444,18 @@ function notifyMutation(noteId: string): void {
   }
 }
 
+export { subscribeNotesChanged } from './notes-changed';
+
+function databaseUserId(): string {
+  return currentUserId ?? BROWSER_DATABASE_ID;
+}
+
+setNotesChangedUserIdProvider(databaseUserId);
+
 export async function createNote(content: string): Promise<Note> {
   const note = await call<Note>({ op: 'createNote', content });
   notifyMutation(note.id);
+  broadcastNotesChanged();
   return note;
 }
 
@@ -455,12 +469,14 @@ export async function updateNote(
 ): Promise<Note> {
   const note = await call<Note>({ op: 'updateNote', noteId, content });
   notifyMutation(note.id);
+  broadcastNotesChanged();
   return note;
 }
 
 export async function deleteNote(noteId: string): Promise<void> {
   await call({ op: 'deleteNote', noteId });
   notifyMutation(noteId);
+  broadcastNotesChanged();
 }
 
 export function listGroups(): Promise<GroupWithCount[]> {
@@ -472,6 +488,7 @@ export async function deleteGroup(groupId: string): Promise<void> {
   for (const noteId of noteIds) {
     notifyMutation(noteId);
   }
+  broadcastNotesChanged();
 }
 
 export function readAllNotes(): Promise<SyncNote[]> {
@@ -482,8 +499,10 @@ export function readSyncNote(noteId: string): Promise<SyncNote | null> {
   return call({ op: 'readSyncNote', noteId });
 }
 
-export function applyServerNotes(notes: SyncNote[]): Promise<void> {
-  return call({ op: 'applyServerNotes', notes });
+export async function applyServerNotes(notes: SyncNote[]): Promise<void> {
+  await call({ op: 'applyServerNotes', notes });
+  notifyNotesChanged();
+  broadcastNotesChanged();
 }
 
 // Both demo operations address a user directly: entry prepares the database
