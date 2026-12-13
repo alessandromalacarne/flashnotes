@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Stubbed test of pg.sh cluster auto-start: pg_createcluster/pg_lsclusters/
+# pg_ctlcluster/psql/sudo are stubs, and the copied pg.sh has its
+# /etc/postgresql prefix redirected into the temp root.
+# Boot persistence (#113) needs the cluster start-conf=auto so that
+# postgresql.service starts it at boot. New clusters must be created auto;
+# a pre-existing manual cluster is flipped by the one-time operator step in
+# DEPLOY.md step 3 (no NOPASSWD sed entry — visudo rejects the pattern).
+# Run: bash scripts/pg-autostart.test.sh
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(mktemp -d)"
+export PGCONF="$ROOT/etc/postgresql"
+export PGVER=17
+STUB_BIN="$ROOT/stub-bin"
+mkdir -p "$STUB_BIN" "$PGCONF"
+sed "s|/etc/postgresql|$PGCONF|g" "$SCRIPT_DIR/pg.sh" > "$ROOT/pg.sh"
+
+cat > "$STUB_BIN/pg_createcluster" <<'EOF'
+#!/usr/bin/env bash
+version="$1"; cluster="$2"; shift 2
+mode="auto"
+for arg in "$@"; do
+  case "$arg" in --start-conf=*) mode="${arg#--start-conf=}" ;; esac
+done
+mkdir -p "$PGCONF/$version/$cluster"
+printf 'start_conf = %s\n' "$mode" > "$PGCONF/$version/$cluster/start.conf"
+EOF
+cat > "$STUB_BIN/pg_lsclusters" <<'EOF'
+#!/bin/sh
+echo "17 flashnotes 5432 online /etc/postgresql/17/flashnotes"
+EOF
+cat > "$STUB_BIN/pg_ctlcluster" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+cat > "$STUB_BIN/psql" <<'EOF'
+#!/bin/sh
+echo 1
+EOF
+cat > "$STUB_BIN/sudo" <<'EOF'
+#!/bin/sh
+exec "$@"
+EOF
+chmod +x "$STUB_BIN"/*
+
+run_pg() {
+  env PGVER=17 PATH="$STUB_BIN:$PATH" bash "$ROOT/pg.sh" start >/dev/null 2>&1
+}
+
+failures=0
+check() { if [ "$2" -eq 0 ]; then echo "ok - $1"; else echo "FAIL - $1"; failures=$((failures + 1)); fi; }
+start_conf_is() { grep -Eq "^start_conf[[:space:]]*=[[:space:]]*$1[[:space:]]*$" "$PGCONF/17/flashnotes/start.conf"; }
+
+# Fresh cluster: created directly with auto.
+run_pg
+check "fresh cluster: pg.sh start succeeds" "$?"
+start_conf_is auto; check "fresh cluster created with auto" $?
+
+rm -rf "$ROOT"
+if [ "$failures" -gt 0 ]; then echo "$failures failure(s)"; exit 1; fi
+echo "all pg-autostart tests passed"
