@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1](https://github.com/alessandromalacarne/flashnotes/compare/v0.5.0...v0.5.1) (2026-12-13)
+
+
+### Fixed
+
+* **web:** elect a leader tab to own the local database ([ac929e4](https://github.com/alessandromalacarne/flashnotes/commit/ac929e45420a17fc29d71228ce9d30b95e98d87b))
+
 ## [0.5.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.4.0...v0.5.0) (2026-12-04)
 
 
