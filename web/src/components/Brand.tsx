@@ -6,12 +6,11 @@ export function Brand() {
       to="/"
       className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
     >
-      <span
-        aria-hidden="true"
-        className="flex h-8 w-8 items-center justify-center rounded-lg bg-mark font-bold text-mark-contrast"
-      >
-        #
-      </span>
+      <img
+        src="/logo-128.png"
+        alt=""
+        className="h-8 w-8 rounded-lg object-cover"
+      />
       flashnotes
     </Link>
   );
