@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountMenu } from './AccountMenu';
 
-const ana = { id: 'user-1', email: 'ana@example.com', isDemo: false };
-const demo = { id: 'user-2', email: 'demo@flashnotes.app', isDemo: true };
+const ana = { id: 'user-1', email: 'ana@example.com' };
 
 function renderMenu(
   props: Partial<Parameters<typeof AccountMenu>[0]> = {},
@@ -132,17 +131,6 @@ describe('AccountMenu delete account', () => {
     expect(
       screen.getByRole('menuitem', { name: 'delete account' }),
     ).toBeInTheDocument();
-  });
-
-  it('hides delete account for the demo user', async () => {
-    const user = userEvent.setup();
-    renderMenu({ user: demo });
-
-    await openMenu(user);
-
-    expect(
-      screen.queryByRole('menuitem', { name: 'delete account' }),
-    ).toBeNull();
   });
 
   it('shows an alert and stays open when deleting fails', async () => {

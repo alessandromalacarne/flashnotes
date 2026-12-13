@@ -13,6 +13,7 @@ export const ptBR = {
     signIn: 'entrar',
     createAccount: 'criar uma conta',
     writeNote: 'escrever uma nota',
+    openApp: 'abrir o app',
   },
   auth: {
     email: 'Email',
@@ -67,19 +68,6 @@ export const ptBR = {
     hintTouch: 'Termine com pelo menos um @grupo',
     hintDesktop: 'Shift+Enter envia · termine com pelo menos um @grupo',
     submit: 'Nota',
-  },
-  demo: {
-    label: 'Modo demo',
-    description:
-      'Modo demo: as notas ficam neste navegador e são removidas ao sair.',
-    reset: 'Redefinir',
-    cancel: 'Cancelar',
-    resetData: 'Redefinir dados da demo',
-    failed: 'Não foi possível redefinir a demo',
-  },
-  tryDemo: {
-    label: 'Experimentar demo',
-    failed: 'Não foi possível iniciar a demo',
   },
   group: {
     count_one: '{{count}} nota',

@@ -18,7 +18,6 @@ vi.mock('../api', () => ({
   signIn: vi.fn(),
   signOut: vi.fn(),
   signUp: vi.fn(),
-  startDemo: vi.fn(),
   deleteAccount: vi.fn(),
 }));
 
@@ -71,7 +70,7 @@ class FakeWorker {
   }
 }
 
-const ana = { id: 'user-1', email: 'ana@example.com', isDemo: false };
+const ana = { id: 'user-1', email: 'ana@example.com' };
 
 function renderApp(path = '/') {
   return render(
@@ -145,26 +144,13 @@ describe('auth restoration for the local store', () => {
 });
 
 describe('sync wiring', () => {
-  it('runs the initial sync after restoring a non-demo session', async () => {
+  it('runs the initial sync after restoring a signed-in session', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(ana);
     vi.mocked(pushSync).mockResolvedValue({ revision: 0, notes: [] });
 
     renderApp('/app');
 
     await vi.waitFor(() => expect(pushSync).toHaveBeenCalledWith([]));
-  });
-
-  it('never syncs for a demo session', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      id: 'demo-1',
-      email: 'demo@example.com',
-      isDemo: true,
-    });
-
-    renderApp('/app');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(pushSync).not.toHaveBeenCalled();
   });
 
   it('never syncs for a guest', async () => {
@@ -209,8 +195,8 @@ describe('account deletion', () => {
       await screen.findByText('Capture thoughts in seconds.'),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole('button', { name: 'Try demo' }),
-    ).toBeInTheDocument();
+      await screen.findByRole('link', { name: 'open the app' }),
+    ).toHaveAttribute('href', '/app');
     expect(
       screen.queryByRole('button', { name: 'Account' }),
     ).not.toBeInTheDocument();

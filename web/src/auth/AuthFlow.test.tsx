@@ -33,7 +33,7 @@ const mockedSignIn = vi.mocked(signIn);
 const mockedSignOut = vi.mocked(signOut);
 const mockedSignUp = vi.mocked(signUp);
 
-const ana = { id: 'user-1', email: 'ana@example.com', isDemo: false };
+const ana = { id: 'user-1', email: 'ana@example.com' };
 
 function renderApp(path = '/') {
   return render(

@@ -1,10 +1,10 @@
 import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useOptionalAuth } from '../auth/auth-context';
 import { Brand } from '../components/Brand';
 import { Composer } from '../components/Composer';
-import { TryDemoButton } from '../components/TryDemoButton';
+import { OpenAppLink } from '../components/OpenAppLink';
 import { createNote } from '../local/store';
 
 const primaryLinkClass =
@@ -59,7 +59,7 @@ function LocalComposer() {
   );
 }
 
-function Hero({ demoEntry }: { demoEntry?: ReactNode }) {
+function Hero({ appEntry }: { appEntry?: ReactNode }) {
   const { t } = useTranslation();
 
   return (
@@ -86,7 +86,7 @@ function Hero({ demoEntry }: { demoEntry?: ReactNode }) {
         <Link to="/login" className={ghostLinkClass}>
           {t('nav.signIn')}
         </Link>
-        {demoEntry}
+        {appEntry}
       </div>
 
       <p className="mt-4 text-sm text-ink-faint">{t('landing.noFolders')}</p>
@@ -136,8 +136,7 @@ function LandingFooter() {
 
 export function LandingPage() {
   const auth = useOptionalAuth();
-  const navigate = useNavigate();
-  const canTryDemo = auth !== null && !auth.loading && auth.user === null;
+  const canOpenApp = auth !== null && !auth.loading && auth.user === null;
 
   return (
     <div className="relative flex min-h-dvh flex-col">
@@ -152,15 +151,7 @@ export function LandingPage() {
         <LocalComposer />
 
         <section className="mt-20">
-          <Hero
-            demoEntry={
-              canTryDemo ? (
-                <TryDemoButton
-                  onEntered={() => navigate('/app', { replace: true })}
-                />
-              ) : null
-            }
-          />
+          <Hero appEntry={canOpenApp ? <OpenAppLink to="/app" /> : null} />
         </section>
 
         <FeatureGrid />
