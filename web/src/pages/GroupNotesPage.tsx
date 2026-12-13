@@ -1,3 +1,4 @@
+import { normalizeGroupName } from '@flashnotes/core';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -51,7 +52,7 @@ function useNoteActions(
   group: string,
   setNotes: Dispatch<SetStateAction<Note[] | null>>,
 ) {
-  const target = group.toLowerCase();
+  const target = normalizeGroupName(group);
 
   async function create(content: string) {
     const created = await createNote(content);
