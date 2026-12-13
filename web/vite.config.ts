@@ -27,6 +27,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
-    exclude: [...configDefaults.exclude, '.stryker-tmp/**'],
+    // Playwright (e2e/) is a separate runner — keep vitest off it.
+    exclude: [...configDefaults.exclude, '.stryker-tmp/**', 'e2e/**'],
   },
 });

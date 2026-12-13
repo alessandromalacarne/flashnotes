@@ -6,7 +6,7 @@ import sonarjs from 'eslint-plugin-sonarjs';
 
 export default [
   {
-    files: ['src/**/*.ts', 'src/**/*.tsx', '*.ts'],
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'e2e/**/*.ts', '*.ts'],
     languageOptions: { parser: tsParser },
     plugins: { sonarjs },
   },

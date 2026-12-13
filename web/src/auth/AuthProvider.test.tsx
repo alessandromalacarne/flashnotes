@@ -4,7 +4,12 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { getCurrentUser, pushSync, signIn } from '../api';
-import type { WorkerRequest, WorkerResponse } from '../local/protocol';
+import type {
+  RouterToTab,
+  TabToRouter,
+  WorkerRequest,
+  WorkerResponse,
+} from '../local/protocol';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
@@ -14,6 +19,30 @@ vi.mock('../api', () => ({
   signUp: vi.fn(),
   startDemo: vi.fn(),
 }));
+
+// The store leads in a single-tab test: the router fake elects it, and the
+// dedicated worker fake answers every request with an empty result.
+class FakeSharedWorker {
+  static instances: FakeSharedWorker[] = [];
+  readonly port = {
+    onmessage: null as ((event: MessageEvent<RouterToTab>) => void) | null,
+    postMessage: (message: TabToRouter): void => {
+      if (message.kind === 'hello') {
+        this.port.onmessage?.({
+          data: {
+            kind: 'role',
+            leader: true,
+            leaderTabId: message.tabId,
+          },
+        } as MessageEvent<RouterToTab>);
+      }
+    },
+  };
+
+  constructor() {
+    FakeSharedWorker.instances.push(this);
+  }
+}
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -46,7 +75,9 @@ function renderApp(path = '/') {
 beforeEach(() => {
   vi.clearAllMocks();
   FakeWorker.instances = [];
+  FakeSharedWorker.instances = [];
   vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('SharedWorker', FakeSharedWorker);
   vi.mocked(getCurrentUser).mockResolvedValue(null);
   vi.mocked(signIn).mockResolvedValue(ana);
 });

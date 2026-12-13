@@ -1,5 +1,50 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkerRequest, WorkerResponse } from './protocol';
+import type {
+  RouterToTab,
+  TabToRouter,
+  WorkerRequest,
+  WorkerResponse,
+} from './protocol';
+
+// The router fake answers `hello` with a role synchronously, the way the
+// real SharedWorker does once the tab's port handler is installed.
+class FakeSharedPort {
+  onmessage: ((event: MessageEvent<RouterToTab>) => void) | null = null;
+  readonly posted: TabToRouter[] = [];
+  failPost = false;
+
+  postMessage(message: TabToRouter): void {
+    if (this.failPost) {
+      throw new Error('posting failed');
+    }
+    this.posted.push(message);
+    if (message.kind === 'hello') {
+      const leader = FakeSharedWorker.nextIsLeader;
+      this.onmessage?.({
+        data: {
+          kind: 'role',
+          leader,
+          leaderTabId: leader ? message.tabId : 'leader-tab',
+        },
+      } as MessageEvent<RouterToTab>);
+    }
+  }
+
+  deliver(message: RouterToTab): void {
+    this.onmessage?.({ data: message } as MessageEvent<RouterToTab>);
+  }
+}
+
+class FakeSharedWorker {
+  static instances: FakeSharedWorker[] = [];
+  static nextIsLeader = true;
+  onerror: ((event: Event) => void) | null = null;
+  readonly port = new FakeSharedPort();
+
+  constructor() {
+    FakeSharedWorker.instances.push(this);
+  }
+}
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -73,7 +118,10 @@ const forwardedOperations: Array<{
 beforeEach(() => {
   vi.resetModules();
   FakeWorker.instances = [];
+  FakeSharedWorker.instances = [];
+  FakeSharedWorker.nextIsLeader = true;
   vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('SharedWorker', FakeSharedWorker);
 });
 
 afterEach(() => {
@@ -167,16 +215,14 @@ describe('worker requests', () => {
     const pending = store.createNote('buy coffee @home');
 
     const worker = FakeWorker.instances[0]!;
-    expect(worker.posted).toEqual([
-      {
-        id: 1,
-        userId: 'user-1',
-        op: 'createNote',
-        content: 'buy coffee @home',
-      },
-    ]);
+    expect(worker.posted).toHaveLength(1);
+    expect(worker.posted[0]).toMatchObject({
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
 
-    worker.respond({ id: 1, ok: true, result: note });
+    worker.respond({ id: worker.posted[0]!.id, ok: true, result: note });
     await expect(pending).resolves.toEqual(note);
   });
 });
@@ -383,5 +429,59 @@ describe('worker failures', () => {
     await expect(store.listGroups()).rejects.toThrow(
       'Local storage is unavailable',
     );
+  });
+});
+
+describe('follower routing', () => {
+  it('relays requests through the shared worker and resolves responses', async () => {
+    FakeSharedWorker.nextIsLeader = false;
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+
+    const pending = store.listGroups();
+
+    const shared = FakeSharedWorker.instances[0]!;
+    const request = shared.port.posted.find((m) => m.kind === 'request');
+    if (!request || request.kind !== 'request') {
+      throw new Error('expected a relayed request');
+    }
+    expect(request.request).toMatchObject({
+      op: 'listGroups',
+      userId: 'user-1',
+    });
+    expect(FakeWorker.instances).toHaveLength(0);
+
+    shared.port.deliver({
+      kind: 'response',
+      tabId: request.tabId,
+      id: request.id,
+      response: { id: request.id, ok: true, result: [] },
+    });
+    await expect(pending).resolves.toEqual([]);
+  });
+
+  it('rejects pending writes when a new leader takes over', async () => {
+    FakeSharedWorker.nextIsLeader = false;
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+
+    const pending = store.createNote('buy coffee @home');
+
+    const shared = FakeSharedWorker.instances[0]!;
+    const hello = shared.port.posted[0]!;
+    if (hello.kind !== 'hello') {
+      throw new Error('expected a hello');
+    }
+    shared.port.deliver({
+      kind: 'role',
+      leader: true,
+      leaderTabId: hello.tabId,
+    });
+    await expect(pending).rejects.toThrow('Local storage is unavailable');
+
+    const next = store.listGroups();
+    const worker = FakeWorker.instances[0]!;
+    worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
+    await expect(next).resolves.toEqual([]);
   });
 });
