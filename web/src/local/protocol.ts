@@ -26,3 +26,17 @@ export type WorkerRequest = LocalOperation & {
 export type WorkerResponse =
   | { id: number; ok: true; result: unknown }
   | { id: number; ok: false; error: string };
+
+// Tab <-> SharedWorker-router messages. The router owns no storage: the
+// first tab to say hello leads and runs the database worker; every other
+// tab relays its requests through the router to the leader.
+export type TabToRouter =
+  | { kind: 'hello'; tabId: string }
+  | { kind: 'claim'; tabId: string }
+  | { kind: 'request'; tabId: string; id: number; request: WorkerRequest }
+  | { kind: 'response'; tabId: string; id: number; response: WorkerResponse };
+
+export type RouterToTab =
+  | { kind: 'role'; leader: boolean; leaderTabId: string | null }
+  | { kind: 'request'; tabId: string; id: number; request: WorkerRequest }
+  | { kind: 'response'; tabId: string; id: number; response: WorkerResponse };

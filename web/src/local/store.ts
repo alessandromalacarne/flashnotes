@@ -1,24 +1,53 @@
 import type { SyncNote } from '../api';
 import type { Group, GroupWithCount, Note } from './notes-db';
-import type { LocalOperation, WorkerRequest, WorkerResponse } from './protocol';
+import type {
+  LocalOperation,
+  RouterToTab,
+  TabToRouter,
+  WorkerRequest,
+  WorkerResponse,
+} from './protocol';
 import { STORAGE_UNAVAILABLE } from './protocol';
 
 export type { Group, GroupWithCount, Note };
 
 const BROWSER_DATABASE_ID = 'browser-local';
 
+// The SAH pool can only live in a dedicated worker (SyncAccessHandles do
+// not exist in SharedWorkerGlobalScope), and it exclusively locks its files,
+// so exactly one tab may own it. A SharedWorker per origin routes every
+// tab's requests to the leader tab — the first to connect — whose dedicated
+// worker runs the database. Followers never touch OPFS themselves.
+function makeTabId(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
+const tabId = makeTabId();
+
 let currentUserId: string | null = null;
 let resolveInitialUser: ((userId: string | null) => void) | null = null;
 let initialUser: Promise<string | null> | null = new Promise((resolve) => {
   resolveInitialUser = resolve;
 });
-let worker: SharedWorker | null = null;
+let shared: SharedWorker | null = null;
+let worker: Worker | null = null;
+let role: 'unknown' | 'leader' | 'follower' = 'unknown';
+let leaderTabId: string | null = null;
+let resolveRole: (() => void) | null = null;
+let roleReady: Promise<void> = new Promise((resolve) => {
+  resolveRole = resolve;
+});
 let mutationSync: ((noteId: string) => void) | null = null;
 let nextRequestId = 1;
 const pending = new Map<
   number,
   { resolve(value: unknown): void; reject(reason: unknown): void }
 >();
+// Leader only: dedicated-worker id -> the tab that asked for it.
+const forwarded = new Map<number, { tabId: string; id: number }>();
 
 // Keep anonymous notes separate from account-specific local databases.
 export function setLocalUser(userId: string | null): void {
@@ -28,21 +57,50 @@ export function setLocalUser(userId: string | null): void {
   initialUser = null;
 }
 
-function failAll(cause: unknown): void {
+function storageError(): Error {
+  return new Error(STORAGE_UNAVAILABLE);
+}
+
+// Marks rejections caused by the leader changing mid-flight, so idempotent
+// reads can be retried under the new leader instead of stranding the page.
+// Writes are never auto-retried: the old leader may have applied them.
+function leaderChangedError(): Error {
+  const error = new Error(STORAGE_UNAVAILABLE) as Error & {
+    leaderChanged?: boolean;
+  };
+  error.leaderChanged = true;
+  return error;
+}
+
+function wasLeaderChanged(cause: unknown): boolean {
+  return (
+    cause instanceof Error &&
+    (cause as Error & { leaderChanged?: boolean }).leaderChanged === true
+  );
+}
+
+const READ_OPERATIONS: ReadonlySet<LocalOperation['op']> = new Set([
+  'listNotes',
+  'listGroups',
+  'readAllNotes',
+  'readSyncNote',
+]);
+const MAX_LEADER_RETRIES = 3;
+
+function rejectAllPending(cause: unknown): void {
   for (const entry of pending.values()) {
     entry.reject(cause);
   }
   pending.clear();
 }
 
-function receive(event: MessageEvent<WorkerResponse>): void {
-  const response = event.data;
-  const entry = pending.get(response.id);
+function settle(id: number, response: WorkerResponse): void {
+  const entry = pending.get(id);
   if (!entry) {
     return;
   }
 
-  pending.delete(response.id);
+  pending.delete(id);
   if (response.ok) {
     entry.resolve(response.result);
   } else {
@@ -50,53 +108,292 @@ function receive(event: MessageEvent<WorkerResponse>): void {
   }
 }
 
-function getWorker(): SharedWorker {
+function sendResponse(
+  toTabId: string,
+  id: number,
+  response: WorkerResponse,
+): void {
+  if (toTabId === tabId) {
+    settle(id, response);
+    return;
+  }
+
+  const message: TabToRouter = {
+    kind: 'response',
+    tabId: toTabId,
+    id,
+    response,
+  };
+  try {
+    shared?.port.postMessage(message);
+  } catch {
+    // The router is gone; the tab's own error handling reports it.
+  }
+}
+
+// The dedicated worker died: fail our own calls the way the pre-router
+// store did, and tell every follower waiting on us the same.
+function failAll(): void {
+  const cause = storageError();
+  rejectAllPending(cause);
+  for (const origin of forwarded.values()) {
+    if (origin.tabId !== tabId) {
+      sendResponse(origin.tabId, origin.id, {
+        id: origin.id,
+        ok: false,
+        error: STORAGE_UNAVAILABLE,
+      });
+    }
+  }
+  forwarded.clear();
+}
+
+function receiveFromWorker(event: MessageEvent<WorkerResponse>): void {
+  const response = event.data;
+  const origin = forwarded.get(response.id);
+  if (!origin) {
+    return;
+  }
+
+  forwarded.delete(response.id);
+  sendResponse(origin.tabId, origin.id, response);
+}
+
+function getWorker(): Worker {
   if (worker) {
     return worker;
   }
 
   try {
-    const created = new SharedWorker(
-      new URL('./sqlite-worker.ts', import.meta.url),
-      { type: 'module' },
-    );
-    created.port.onmessage = receive;
+    const created = new Worker(new URL('./sqlite-worker.ts', import.meta.url), {
+      type: 'module',
+    });
+    created.onmessage = receiveFromWorker;
     created.onerror = () => {
-      failAll(new Error(STORAGE_UNAVAILABLE));
+      failAll();
       worker = null;
     };
     worker = created;
     return created;
   } catch {
-    throw new Error(STORAGE_UNAVAILABLE);
+    throw storageError();
+  }
+}
+
+// Sends one request (ours or a follower's) to the dedicated worker under a
+// fresh worker-local id; the reply is routed back by receiveFromWorker.
+function dispatchToWorker(
+  originTabId: string,
+  originId: number,
+  request: WorkerRequest,
+): void {
+  let active: Worker;
+  try {
+    active = getWorker();
+  } catch {
+    sendResponse(originTabId, originId, {
+      id: originId,
+      ok: false,
+      error: STORAGE_UNAVAILABLE,
+    });
+    return;
+  }
+
+  const workerId = nextRequestId;
+  nextRequestId += 1;
+  forwarded.set(workerId, { tabId: originTabId, id: originId });
+
+  try {
+    active.postMessage({ ...request, id: workerId });
+  } catch {
+    forwarded.delete(workerId);
+    worker = null;
+    sendResponse(originTabId, originId, {
+      id: originId,
+      ok: false,
+      error: STORAGE_UNAVAILABLE,
+    });
+  }
+}
+
+type RoleMessage = Extract<RouterToTab, { kind: 'role' }>;
+
+function handleRole(message: RoleMessage): void {
+  const previousLeader = leaderTabId;
+  const wasRole = role;
+  leaderTabId = message.leaderTabId;
+  role = message.leader
+    ? 'leader'
+    : message.leaderTabId === null
+      ? 'unknown'
+      : 'follower';
+
+  // Requests sent to the previous leader will never be answered. Reject
+  // them (the caller can retry) instead of leaving them pending forever.
+  const leaderChanged =
+    previousLeader !== null && message.leaderTabId !== previousLeader;
+  if (leaderChanged && wasRole === 'follower') {
+    rejectAllPending(leaderChangedError());
+  }
+  if (message.leader && wasRole === 'follower') {
+    rejectAllPending(leaderChangedError());
+  }
+  if (!message.leader && wasRole === 'leader') {
+    // Deposed while alive: release the pool so the new leader can open
+    // it. Followers reject through their own leader-changed path.
+    worker?.terminate();
+    worker = null;
+    forwarded.clear();
+  }
+
+  if (message.leaderTabId !== null) {
+    resolveRole?.();
+  } else if (!hasLocks()) {
+    // No Web Locks to arbitrate: the first tab to claim on a leaderless
+    // router leads, and a follower claims when the leader disappears.
+    postToRouter({ kind: 'claim', tabId });
+  }
+}
+
+function onRouterMessage(event: MessageEvent<RouterToTab>): void {
+  const message = event.data;
+
+  if (message.kind === 'role') {
+    handleRole(message);
+    return;
+  }
+
+  if (message.kind === 'request') {
+    if (role === 'leader') {
+      dispatchToWorker(message.tabId, message.id, message.request);
+    }
+    return;
+  }
+
+  if (message.tabId === tabId) {
+    settle(message.id, message.response);
+  }
+}
+
+function hasLocks(): boolean {
+  return typeof navigator !== 'undefined' && navigator.locks !== undefined;
+}
+
+function postToRouter(message: TabToRouter): void {
+  try {
+    shared?.port.postMessage(message);
+  } catch {
+    // The router is gone; the next call reconnects.
+  }
+}
+
+// The Web Lock is the election: the browser grants it to one tab at a time
+// and releases it deterministically when that tab closes or reloads, then
+// grants it to the next waiter — no heartbeat can depose a throttled
+// background tab. The holder claims leadership at the router.
+function startElection(): void {
+  if (!hasLocks()) {
+    return;
+  }
+
+  navigator.locks
+    .request('flashnotes-db-leader', { mode: 'exclusive' }, async () => {
+      postToRouter({ kind: 'claim', tabId });
+      await new Promise(() => {
+        // Held for the life of the tab.
+      });
+    })
+    .catch(() => {
+      postToRouter({ kind: 'claim', tabId });
+    });
+}
+
+// Connects to the router once. Without SharedWorker support this tab simply
+// leads on its own — the pre-router behavior, lock contention included.
+function ensureShared(): void {
+  if (shared || role !== 'unknown') {
+    return;
+  }
+
+  try {
+    const created = new SharedWorker(
+      new URL('./shared-router.ts', import.meta.url),
+      { type: 'module' },
+    );
+    created.port.onmessage = onRouterMessage;
+    created.onerror = () => {
+      shared = null;
+      role = 'unknown';
+      leaderTabId = null;
+      roleReady = new Promise((resolve) => {
+        resolveRole = resolve;
+      });
+      worker?.terminate();
+      worker = null;
+      forwarded.clear();
+      rejectAllPending(storageError());
+    };
+    shared = created;
+    const hello: TabToRouter = { kind: 'hello', tabId };
+    created.port.postMessage(hello);
+    startElection();
+  } catch {
+    role = 'leader';
+    leaderTabId = tabId;
+    resolveRole?.();
   }
 }
 
 function callAs<T>(userId: string, operation: LocalOperation): Promise<T> {
-  let active: SharedWorker;
-  try {
-    active = getWorker();
-  } catch (cause) {
-    return Promise.reject(cause);
+  return callAsAttempt(userId, operation, 0);
+}
+
+function callAsAttempt<T>(
+  userId: string,
+  operation: LocalOperation,
+  attempts: number,
+): Promise<T> {
+  ensureShared();
+
+  if (role === 'unknown') {
+    return roleReady.then(() => callAsAttempt(userId, operation, attempts));
   }
 
-  return new Promise<T>((resolve, reject) => {
-    const id = nextRequestId;
-    nextRequestId += 1;
-    pending.set(id, { resolve: (value) => resolve(value as T), reject });
+  const id = nextRequestId;
+  nextRequestId += 1;
+  const request: WorkerRequest = { ...operation, id, userId };
 
+  const attempt = new Promise<T>((resolve, reject) => {
+    if (role === 'leader') {
+      pending.set(id, { resolve: (value) => resolve(value as T), reject });
+      dispatchToWorker(tabId, id, request);
+      return;
+    }
+
+    if (!shared) {
+      reject(storageError());
+      return;
+    }
+
+    pending.set(id, { resolve: (value) => resolve(value as T), reject });
     try {
-      const request: WorkerRequest = {
-        ...operation,
-        id,
-        userId,
-      };
-      active.port.postMessage(request);
+      const message: TabToRouter = { kind: 'request', tabId, id, request };
+      shared.port.postMessage(message);
     } catch {
       pending.delete(id);
-      worker = null;
-      reject(new Error(STORAGE_UNAVAILABLE));
+      reject(storageError());
     }
+  });
+
+  if (role === 'leader' || !READ_OPERATIONS.has(operation.op)) {
+    return attempt;
+  }
+
+  return attempt.catch((cause: unknown) => {
+    if (wasLeaderChanged(cause) && attempts < MAX_LEADER_RETRIES) {
+      return callAsAttempt(userId, operation, attempts + 1);
+    }
+    throw cause;
   });
 }
 
