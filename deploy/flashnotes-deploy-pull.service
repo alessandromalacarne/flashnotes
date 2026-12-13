@@ -7,6 +7,3 @@ Wants=network-online.target
 Type=oneshot
 User=ubuntu
 ExecStart=/bin/bash /srv/flashnotes/deploy/pull-release.sh
-
-[Install]
-WantedBy=multi-user.target
