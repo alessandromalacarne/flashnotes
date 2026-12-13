@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
+import { push as pushSync, note as syncNote } from './sync.steps.js';
 import { createTestApp, truncateAll } from './test-app.js';
 
 let app: INestApplication;
@@ -176,21 +177,18 @@ describe('signing out', () => {
 });
 
 describe('protecting the app routes', () => {
-  it('refuses notes without a session', async () => {
-    await request(app.getHttpServer()).get('/notes').expect(401);
+  it('refuses sync without a session', async () => {
+    await request(app.getHttpServer()).get('/sync').expect(401);
   });
 
-  it('serves notes to a signed-in browser', async () => {
+  it('serves sync to a signed-in browser', async () => {
     const agent = request.agent(app.getHttpServer());
     await agent
       .post('/auth/sign-up')
       .send({ email: 'ana@example.com', password: 'correct horse battery' })
       .expect(201);
 
-    await agent
-      .post('/notes')
-      .send({ content: 'buy coffee @home' })
-      .expect(201);
+    await agent.get('/sync').expect(200);
   });
 });
 
@@ -199,16 +197,13 @@ describe('deleting the account', () => {
     await request(app.getHttpServer()).delete('/auth/account').expect(401);
   });
 
-  it('removes the account with its notes and groups, and ends the session', async () => {
+  it('removes the account with its sync notes, and ends the session', async () => {
     const agent = request.agent(app.getHttpServer());
     await agent
       .post('/auth/sign-up')
       .send({ email: 'ana@example.com', password: 'correct horse battery' })
       .expect(201);
-    await agent
-      .post('/notes')
-      .send({ content: 'buy coffee @home' })
-      .expect(201);
+    await pushSync(agent, [syncNote()]).expect(200);
 
     const { body } = await agent.get('/auth/me').expect(200);
     const userId = body.user.id as string;
@@ -216,8 +211,7 @@ describe('deleting the account', () => {
     await agent.delete('/auth/account').expect(204);
 
     expect(await prisma.user.findUnique({ where: { id: userId } })).toBeNull();
-    expect(await prisma.note.findMany({ where: { userId } })).toEqual([]);
-    expect(await prisma.group.findMany({ where: { userId } })).toEqual([]);
+    expect(await prisma.syncNote.findMany({ where: { userId } })).toEqual([]);
 
     const response = await agent.get('/auth/me').expect(200);
     expect(response.body).toEqual({ user: null });

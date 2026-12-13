@@ -3,14 +3,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
-import { GroupsModule } from './groups/groups.module.js';
-import { NotesModule } from './notes/notes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { THROTTLE_LIMIT, THROTTLE_TTL_MS } from './security/throttle.config.js';
-import { serverDbEnabled } from './feature-flags.js';
 import { SyncModule } from './sync/sync.module.js';
-
-const databaseModules = serverDbEnabled() ? [NotesModule, GroupsModule] : [];
 
 @Module({
   imports: [
@@ -26,10 +21,7 @@ const databaseModules = serverDbEnabled() ? [NotesModule, GroupsModule] : [];
     }),
     PrismaModule,
     AuthModule,
-    // Sync has its own tables and stays mounted when the legacy notes routes
-    // are turned off.
     SyncModule,
-    ...databaseModules,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

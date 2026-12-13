@@ -54,10 +54,7 @@ export class UsersRepository {
   }
 
   async deleteWithRelations(id: string): Promise<void> {
-    await this.prisma.$transaction([
-      this.prisma.note.deleteMany({ where: { userId: id } }),
-      this.prisma.group.deleteMany({ where: { userId: id } }),
-      this.prisma.user.delete({ where: { id } }),
-    ]);
+    // SyncNote and SyncState rows cascade with the user.
+    await this.prisma.user.delete({ where: { id } });
   }
 }
