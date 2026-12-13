@@ -8,9 +8,15 @@
 #   .pull-deployed  last tag this script deployed successfully. If the
 #                   latest release matches it but `current` points elsewhere,
 #                   a human rolled back manually — respect that lift.
-#   .pull-failed    tag whose download, checksum or deploy failed. Never
-#                   retried automatically (a newer release supersedes it);
-#                   delete the file to force a retry by hand.
+#   .pull-failed    tag latched after repeated checksum mismatches or a
+#                   deploy failure. Never retried automatically (a newer
+#                   release supersedes it); delete the file to force a
+#                   retry by hand.
+#   .pull-checksum-failures
+#                   tag + consecutive checksum-mismatch count. A mismatch
+#                   can be a half-replaced asset pair while a `--clobber`
+#                   retry is still landing, so the tag latches into
+#                   .pull-failed only at 3; a matching pair clears this.
 set -euo pipefail
 
 APP_ROOT="${FLASHNOTES_APP_ROOT:-/srv/flashnotes}"
@@ -20,6 +26,7 @@ RELEASES="$APP_ROOT/releases"
 CURRENT="$APP_ROOT/current"
 DEPLOYED_FILE="$APP_ROOT/.pull-deployed"
 FAILED_FILE="$APP_ROOT/.pull-failed"
+CHECKSUM_FAILURES_FILE="$APP_ROOT/.pull-checksum-failures"
 
 export PATH="$PATH:/usr/local/bin:/usr/bin:/bin"
 
@@ -29,6 +36,27 @@ die() { printf '[pull-release] ERROR: %s\n' "$*" >&2; exit 1; }
 fail_tag() {
   printf '%s\n' "$TAG" > "$FAILED_FILE"
   die "$1"
+}
+# Count consecutive mismatches for this tag; latch only at 3 (see header).
+record_checksum_mismatch() {
+  local prev_tag="" count=0
+  if [ -f "$CHECKSUM_FAILURES_FILE" ]; then
+    read -r prev_tag count < "$CHECKSUM_FAILURES_FILE" || true
+  fi
+  case "$count" in
+    ''|*[!0-9]*) count=0 ;;
+  esac
+  if [ "$prev_tag" = "$TAG" ] && [ "$count" -gt 0 ]; then
+    count=$((count + 1))
+  else
+    count=1
+  fi
+  if [ "$count" -ge 3 ]; then
+    rm -f "$CHECKSUM_FAILURES_FILE"
+    fail_tag "checksum mismatch for $TAR_NAME after 3 consecutive mismatches; refusing to deploy $TAG (delete $FAILED_FILE to retry)"
+  fi
+  printf '%s %s\n' "$TAG" "$count" > "$CHECKSUM_FAILURES_FILE"
+  die "checksum mismatch for $TAR_NAME (attempt $count of 3; will retry next poll)"
 }
 
 mkdir -p "$RELEASES"
@@ -93,8 +121,9 @@ curl -fsSL --retry 3 --retry-delay 5 -o "$TMP/$SHA_NAME" "$SHA_URL" \
   || die "checksum download failed (transient; will retry next poll)"
 
 if ! (cd "$TMP" && sha256sum -c "$SHA_NAME" >/dev/null); then
-  fail_tag "checksum mismatch for $TAR_NAME; refusing to deploy $TAG"
+  record_checksum_mismatch
 fi
+rm -f "$CHECKSUM_FAILURES_FILE"
 
 mkdir -p "$TMP/staging"
 tar -xzf "$TMP/$TAR_NAME" -C "$TMP/staging" \
