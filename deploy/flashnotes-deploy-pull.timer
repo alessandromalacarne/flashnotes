@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll GitHub Releases for a new flashnotes deploy every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+RandomizedDelaySec=30s
+Persistent=true
+Unit=flashnotes-deploy-pull.service
+
+[Install]
+WantedBy=timers.target
