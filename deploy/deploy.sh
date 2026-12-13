@@ -109,8 +109,10 @@ fi
 log "pruning old releases (keeping $KEEP_RELEASES plus the previous one)"
 kept=0
 while IFS= read -r dir; do
-  if [ "$dir" = "$RELEASE" ] || { [ -n "$prev_abs" ] && [ "$dir" = "$prev_abs" ]; }; then
-    kept=$((kept + 1))
+  if [ -n "$prev_abs" ] && [ "$dir" = "$prev_abs" ]; then
+    # Rollback target: always kept, and outside the $KEEP_RELEASES budget
+    # (the new release itself counts toward the budget).
+    continue
   elif [ "$kept" -lt "$KEEP_RELEASES" ]; then
     kept=$((kept + 1))
   else
