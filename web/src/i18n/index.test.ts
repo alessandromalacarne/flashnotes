@@ -51,6 +51,14 @@ describe('i18n', () => {
     ]);
   });
 
+  it('does not claim server sync is unavailable', () => {
+    expect(en.login.subtitle).not.toContain('not available');
+    expect(en.signup.subtitle).not.toContain('not available');
+    expect(en.landing.saveNote).not.toContain('not available');
+    expect(en.login.subtitle).toContain('sync');
+    expect(en.signup.subtitle).toContain('sync');
+  });
+
   it('exposes the full English dictionary', () => {
     expect(en.nav.signIn).toBe('sign in');
     expect(en.composer.saved).toBe('note saved');
@@ -67,6 +75,14 @@ describe('i18n pt-BR', () => {
       'Pelo menos 8 caracteres.',
     );
     await i18n.changeLanguage('en');
+  });
+
+  it('does not claim server sync is unavailable', () => {
+    expect(ptBR.login.subtitle).not.toContain('ainda não está disponível');
+    expect(ptBR.signup.subtitle).not.toContain('ainda não está disponível');
+    expect(ptBR.landing.saveNote).not.toContain('ainda não está disponível');
+    expect(ptBR.login.subtitle).toContain('sincronizar');
+    expect(ptBR.signup.subtitle).toContain('sincronizar');
   });
 
   it('uses the singular and plural forms of a counted key', async () => {
