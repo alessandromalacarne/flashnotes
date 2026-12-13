@@ -25,10 +25,11 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # The deploy lives in this workflow, not in a tag-triggered one: events
-  # created with GITHUB_TOKEN (the release-please tag and release) do not
-  # trigger other workflow runs, so a separate `on: push.tags` workflow would
-  # never fire. Same-workflow jobs are not affected by that suppression.
+  # This workflow, not a tag/release-triggered one, builds and publishes the
+  # deploy artifact: events created with GITHUB_TOKEN (the release-please tag
+  # and release) do not trigger other workflow runs. The production box has
+  # no inbound SSH, so it polls this Release and pulls the asset itself
+  # (deploy/pull-release.sh); publishing the asset IS the deploy trigger.
   checks:
     name: audit + mido
     needs: release-please
@@ -37,22 +38,22 @@ jobs:
       contents: read
     uses: ./.github/workflows/checks.yml
 
-  deploy:
-    name: Deploy (${{ needs.release-please.outputs.tag_name }})
+  publish:
+    name: Publish release asset (${{ needs.release-please.outputs.tag_name }})
     needs: [release-please, checks]
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    # Uploading the asset needs to write to the Release release-please made.
     permissions:
-      contents: read
+      contents: write
     runs-on: ubuntu-latest
+    # The production environment is the approval gate: the box deploys
+    # whatever asset appears on the Release, so this is the last human stop.
     environment: production
     concurrency:
       group: deploy-production
       cancel-in-progress: false
     env:
       TAG: ${{ needs.release-please.outputs.tag_name }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_URL: ${{ vars.DEPLOY_URL || 'https://flashnotes.app' }}
     steps:
       - name: Check out the release tag
         uses: actions/checkout@v4
@@ -109,36 +110,33 @@ jobs:
           cp -a api/node_modules "$staging/api/"
           cp -a web/dist "$staging/web/"
           cp -a scripts/pg.sh "$staging/scripts/"
-          cp -a deploy/deploy.sh "$staging/deploy/"
+          cp -a deploy/deploy.sh deploy/pull-release.sh "$staging/deploy/"
           printf '%s\n' "$TAG" > "$staging/.flashnotes-release"
           test -f "$staging/api/dist/main.js"
           test -f "$staging/api/dist/generated/prisma/client.js"
           test -f "$staging/web/dist/index.html"
           test -x "$staging/api/node_modules/.bin/prisma"
+          # The tarball becomes a public Release asset: never ship secrets.
+          # The staging list above is explicit, and this guards it.
+          test ! -e "$staging/api/.env"
           (cd "$staging/api" && node -e "import('@flashnotes/core').then(m => { if (typeof m.parseNote !== 'function') process.exit(1); })")
           tar -czf "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" -C "$staging" .
-          ls -lh "$RUNNER_TEMP/flashnotes-$TAG.tar.gz"
+          if tar -tzf "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" | grep -Eq '(^|/)\.env$'; then
+            echo "refusing to publish: tarball contains a .env file" >&2
+            exit 1
+          fi
+          (cd "$RUNNER_TEMP" && sha256sum "flashnotes-$TAG.tar.gz" > "flashnotes-$TAG.tar.gz.sha256")
+          ls -lh "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" "$RUNNER_TEMP/flashnotes-$TAG.tar.gz.sha256"
 
-      - name: Connect to the server
+      # Publishing the asset is the deploy: the box polls Releases and pulls
+      # it within one timer interval. No SSH, no deploy secrets. --clobber
+      # makes a job retry replace a half-uploaded asset set instead of
+      # failing on "already exists".
+      - name: Upload the release asset
         env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/deploy_key"
-          chmod 600 "$RUNNER_TEMP/deploy_key"
-          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> "$RUNNER_TEMP/known_hosts" 2>/dev/null
-          printf 'Host deploy-target\n  HostName %s\n  User ubuntu\n  Port %s\n  IdentityFile %s\n  UserKnownHostsFile %s\n  StrictHostKeyChecking yes\n' \
-            "$DEPLOY_HOST" "$DEPLOY_PORT" "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/known_hosts" \
-            > "$RUNNER_TEMP/ssh_config"
-          chmod 600 "$RUNNER_TEMP/ssh_config"
-
-      - name: Upload and deploy the release
-        run: |
-          remote="/srv/flashnotes/releases/$TAG"
-          ssh -F "$RUNNER_TEMP/ssh_config" deploy-target "mkdir -p $remote"
-          scp -F "$RUNNER_TEMP/ssh_config" "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" "deploy-target:/srv/flashnotes/releases/$TAG.tar.gz"
-          ssh -F "$RUNNER_TEMP/ssh_config" deploy-target \
-            "tar -xzf /srv/flashnotes/releases/$TAG.tar.gz -C $remote && rm -f /srv/flashnotes/releases/$TAG.tar.gz && bash $remote/deploy/deploy.sh $TAG"
-
-      - name: Verify the deployment through nginx
-        run: curl -fsS --retry 3 --retry-delay 5 "$DEPLOY_URL/api/auth/me"
+          gh release upload "$TAG" \
+            "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" \
+            "$RUNNER_TEMP/flashnotes-$TAG.tar.gz.sha256" \
+            --clobber
