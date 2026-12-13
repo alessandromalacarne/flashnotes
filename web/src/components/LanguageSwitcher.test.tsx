@@ -31,6 +31,23 @@ describe('LanguageSwitcher', () => {
     expect(screen.getByRole('option', { name: 'Español' })).toBeInTheDocument();
   });
 
+  it('matches the nav text buttons instead of a bordered pill', () => {
+    const { container } = render(<LanguageSwitcher locales={twoLocales} />);
+
+    const select = screen.getByRole('combobox', { name: 'Language' });
+    expect(select.className).not.toMatch(/\brounded-full\b|\bbg-paper\b/);
+    expect(select).toHaveClass(
+      'appearance-none',
+      'bg-transparent',
+      'text-sm',
+      'text-ink-faint',
+    );
+    expect(container.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+  });
+
   it('switches the active language when another locale is chosen', async () => {
     const user = userEvent.setup();
     const change = vi.spyOn(i18n, 'changeLanguage');

@@ -15,12 +15,12 @@ export function LanguageSwitcher({
   }
 
   return (
-    <label className="flex items-center text-xs text-ink-faint">
+    <label className="group relative inline-flex items-center text-sm">
       <span className="sr-only">{t('nav.language')}</span>
       <select
         value={i18n.resolvedLanguage ?? i18n.language}
         onChange={(event) => void i18n.changeLanguage(event.target.value)}
-        className="rounded-full border border-line bg-paper px-2 py-1 text-ink-soft focus:border-mark-strong focus:outline-none"
+        className="cursor-pointer appearance-none bg-transparent pr-4 text-sm leading-normal text-ink-faint transition-colors hover:text-ink"
       >
         {locales.map((locale) => (
           <option key={locale.code} value={locale.code}>
@@ -28,6 +28,18 @@ export function LanguageSwitcher({
           </option>
         ))}
       </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="pointer-events-none absolute right-0 h-3 w-3 text-ink-faint transition-colors group-hover:text-ink"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
     </label>
   );
 }
