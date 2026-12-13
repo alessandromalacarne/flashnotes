@@ -58,6 +58,19 @@ run_pg
 check "fresh cluster: pg.sh start succeeds" "$?"
 start_conf_is auto; check "fresh cluster created with auto" $?
 
+# Sudoers must cover exactly the privileged pg.sh invocations: cluster name
+# and verb pinned, only the detected PostgreSQL version (and pg_createcluster's
+# optional port) wildcarded. The reset path needs pg_dropcluster too.
+SUDOERS="$SCRIPT_DIR/../deploy/flashnotes.sudoers"
+if command -v visudo >/dev/null 2>&1; then
+  visudo -cf "$SUDOERS" >/dev/null 2>&1; check "sudoers parses" $?
+fi
+grep -Fq '/usr/bin/pg_ctlcluster * flashnotes start' "$SUDOERS"; check "sudoers allows pg_ctlcluster start" $?
+grep -Fq '/usr/bin/pg_ctlcluster * flashnotes stop' "$SUDOERS"; check "sudoers allows pg_ctlcluster stop" $?
+grep -Fq '/usr/bin/pg_createcluster * flashnotes --start-conf=auto *' "$SUDOERS"; check "sudoers allows pg_createcluster auto" $?
+grep -Fq '/usr/bin/pg_dropcluster --stop * flashnotes' "$SUDOERS"; check "sudoers allows pg_dropcluster reset" $?
+grep -Eq '/usr/bin/pg_(ctl|create)cluster \*([,]|$)' "$SUDOERS"; [ $? -ne 0 ]; check "sudoers has no bare pg wildcard entries" $?
+
 rm -rf "$ROOT"
 if [ "$failures" -gt 0 ]; then echo "$failures failure(s)"; exit 1; fi
 echo "all pg-autostart tests passed"

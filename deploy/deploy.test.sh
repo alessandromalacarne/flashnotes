@@ -101,11 +101,21 @@ current_is v1.3.0; check "new release flipped" $?
 [ ! -d "$ROOT/releases/v0.1.0" ]; check "oldest release pruned" $?
 [ -d "$ROOT/releases/v1.0.0" ]; check "previous release kept for rollback" $?
 
+# Previous release kept outside the budget: with prev (v1.3.0) second-newest,
+# KEEP_RELEASES=2 keeps v1.4.0 + v1.2.0 in budget and v1.3.0 on top of that.
+make_release v1.4.0
+run_deploy v1.4.0 >/dev/null 2>&1; rc=$?
+check "prune-budget deploy exits 0" "$rc"
+current_is v1.4.0; check "prune-budget deploy flips current" $?
+[ -d "$ROOT/releases/v1.3.0" ]; check "previous release kept outside prune budget" $?
+[ -d "$ROOT/releases/v1.2.0" ]; check "third-newest kept (prev outside budget)" $?
+[ ! -d "$ROOT/releases/v1.1.0" ]; check "older releases pruned beyond budget" $?
+
 make_release v9.9.9
 printf 'v0.0.0\n' > "$ROOT/releases/v9.9.9/.flashnotes-release"
 run_deploy v9.9.9 >/dev/null 2>&1; rc=$?
 [ "$rc" -ne 0 ]; check "marker mismatch refused" $?
-current_is v1.3.0; check "marker mismatch keeps current" $?
+current_is v1.4.0; check "marker mismatch keeps current" $?
 
 rm -rf "$ROOT"
 if [ "$failures" -gt 0 ]; then
