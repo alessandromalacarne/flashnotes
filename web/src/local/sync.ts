@@ -8,8 +8,8 @@ import {
 import { MAX_SYNC_NOTES_PER_PUSH } from '@flashnotes/core';
 import type { SyncNote } from './protocol';
 
-// Sync only runs for a signed-in, non-demo account: demo accounts are rejected
-// by the API and the anonymous workspace never leaves the browser.
+// Sync only runs for a signed-in account: the anonymous workspace never
+// leaves the browser.
 let enabled = false;
 
 // Pushes the whole local database (tombstones included) in bounded batches and

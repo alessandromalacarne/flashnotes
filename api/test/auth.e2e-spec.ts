@@ -1,7 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
-import { DEMO_USER, seedDemoUser } from './demo-account.steps.js';
 import { createTestApp, truncateAll } from './test-app.js';
 
 let app: INestApplication;
@@ -29,7 +28,6 @@ describe('signing up', () => {
     expect(response.body).toEqual({
       id: expect.any(String),
       email: 'ana@example.com',
-      isDemo: false,
     });
   });
 });
@@ -243,20 +241,6 @@ describe('deleting the account', () => {
     const response = await second.get('/auth/me').expect(200);
     expect(response.body).toEqual({ user: null });
   });
-
-  it('refuses to delete the demo account', async () => {
-    await seedDemoUser({ app, prisma });
-
-    const agent = request.agent(app.getHttpServer());
-    await agent.post('/auth/demo').expect(200);
-
-    const response = await agent.delete('/auth/account').expect(403);
-    expect(response.body.message).toBe('The demo account cannot be deleted');
-
-    expect(
-      await prisma.user.findUnique({ where: { id: DEMO_USER.id } }),
-    ).not.toBeNull();
-  });
 });
 
 describe('signing in', () => {
@@ -276,7 +260,6 @@ describe('signing in', () => {
       user: {
         id: created.body.id,
         email: 'ana@example.com',
-        isDemo: false,
       },
       mfaRequired: false,
     });
@@ -297,5 +280,11 @@ describe('signing in', () => {
       .expect(200);
 
     expect(response.body.user.email).toBe('ana@example.com');
+  });
+});
+
+describe('demo sign-in', () => {
+  it('is not offered: the endpoint is gone', async () => {
+    await request(app.getHttpServer()).post('/auth/demo').expect(404);
   });
 });

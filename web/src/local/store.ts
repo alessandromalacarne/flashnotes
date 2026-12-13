@@ -504,14 +504,3 @@ export async function applyServerNotes(notes: SyncNote[]): Promise<void> {
   notifyNotesChanged();
   broadcastNotesChanged();
 }
-
-// Both demo operations address a user directly: entry prepares the database
-// before the auth provider has switched the store over, and sign-out clears it
-// after the session is gone.
-export function prepareDemoData(userId: string): Promise<void> {
-  return callAs(userId, { op: 'prepareDemoData' });
-}
-
-export function clearDemoData(userId: string): Promise<void> {
-  return callAs(userId, { op: 'clearDemoData' });
-}

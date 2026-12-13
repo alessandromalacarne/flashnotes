@@ -1,9 +1,4 @@
-import type { User } from '@flashnotes/core';
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuthenticationContext } from '@nestjs/authentication';
 import type { SyncPushDto } from './sync.dto.js';
 import { normalizeSyncNote } from './sync.note.js';
@@ -18,23 +13,15 @@ export class SyncService {
   ) {}
 
   read(): Promise<SyncState> {
-    return this.repository.read(this.syncableUser().id);
+    return this.repository.read(this.authContext.requireUser().id);
   }
 
   push(dto: SyncPushDto): Promise<SyncState> {
-    const user = this.syncableUser();
+    const user = this.authContext.requireUser();
     const incoming = dto.notes.map(normalizeSyncNote);
     assertUniqueIds(incoming.map(({ id }) => id));
 
     return this.repository.push(user.id, incoming);
-  }
-
-  private syncableUser(): User {
-    const user = this.authContext.requireUser();
-    if (user.isDemo) {
-      throw new ForbiddenException('Demo accounts do not sync');
-    }
-    return user;
   }
 }
 

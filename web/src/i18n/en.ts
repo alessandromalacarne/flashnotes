@@ -13,6 +13,7 @@ export const en = {
     signIn: 'sign in',
     createAccount: 'create an account',
     writeNote: 'write a note',
+    openApp: 'open the app',
   },
   auth: {
     email: 'Email',
@@ -67,19 +68,6 @@ export const en = {
     hintTouch: 'End with at least one @group',
     hintDesktop: 'Shift+Enter sends · end with at least one @group',
     submit: 'Note',
-  },
-  demo: {
-    label: 'Demo mode',
-    description:
-      'Demo mode: notes stay in this browser and are removed on sign out.',
-    reset: 'Reset',
-    cancel: 'Cancel',
-    resetData: 'Reset demo data',
-    failed: 'Could not reset the demo',
-  },
-  tryDemo: {
-    label: 'Try demo',
-    failed: 'Could not start the demo',
   },
   group: {
     count_one: '{{count}} note',

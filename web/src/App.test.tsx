@@ -30,7 +30,7 @@ const mockedGetCurrentUser = vi.mocked(getCurrentUser);
 const mockedListNotes = vi.mocked(listNotes);
 const mockedListGroups = vi.mocked(listGroups);
 
-const ana = { id: 'user-1', email: 'ana@example.com', isDemo: false };
+const ana = { id: 'user-1', email: 'ana@example.com' };
 
 function renderApp(path = '/app') {
   return render(
@@ -112,6 +112,30 @@ describe('landing page', () => {
     expect(
       await screen.findByRole('link', { name: /browse your groups/i }),
     ).toHaveAttribute('href', '/app/groups');
+  });
+
+  it('offers guests a plain link into the anonymous workspace, not a demo session', async () => {
+    mockedGetCurrentUser.mockResolvedValue(null);
+    renderApp('/');
+
+    expect(
+      await screen.findByRole('link', { name: /open the app/i }),
+    ).toHaveAttribute('href', '/app');
+    expect(
+      screen.queryByRole('button', { name: /try demo/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers the anonymous workspace from the login page too', async () => {
+    mockedGetCurrentUser.mockResolvedValue(null);
+    renderApp('/login');
+
+    expect(
+      await screen.findByRole('link', { name: /open the app/i }),
+    ).toHaveAttribute('href', '/app');
+    expect(
+      screen.queryByRole('button', { name: /try demo/i }),
+    ).not.toBeInTheDocument();
   });
 });
 

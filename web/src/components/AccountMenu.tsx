@@ -160,12 +160,10 @@ export function AccountMenu({
           >
             {t('nav.signOut')}
           </button>
-          {!user.isDemo ? (
-            <DeleteAccountItem
-              onDeleteAccount={onDeleteAccount}
-              onDeleted={toggle}
-            />
-          ) : null}
+          <DeleteAccountItem
+            onDeleteAccount={onDeleteAccount}
+            onDeleted={toggle}
+          />
         </div>
       ) : null}
     </div>
