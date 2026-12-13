@@ -1,4 +1,7 @@
 # Installed as /etc/sudoers.d/flashnotes (validate with `visudo -c` first).
-# Scoped NOPASSWD for the ubuntu user: exactly what deploy.sh and pg.sh need
-# to run unattended. Nothing else — no shell, no arbitrary systemctl verbs.
-ubuntu ALL=(root) NOPASSWD: /usr/bin/systemctl restart flashnotes-api, /usr/bin/systemctl stop flashnotes-api, /usr/bin/systemctl start redis-server, /usr/bin/pg_ctlcluster *, /usr/bin/pg_createcluster *
+# Scoped NOPASSWD for the ubuntu user: the deploy.sh and pg.sh invocations
+# needed to run unattended, with the cluster name and verb pinned. The only
+# wildcards are the PostgreSQL version pg.sh detects and pg_createcluster's
+# optional port argument. Nothing else — no shell, no arbitrary systemctl
+# verbs, no other clusters.
+ubuntu ALL=(root) NOPASSWD: /usr/bin/systemctl restart flashnotes-api, /usr/bin/systemctl stop flashnotes-api, /usr/bin/systemctl start redis-server, /usr/bin/pg_ctlcluster * flashnotes start, /usr/bin/pg_ctlcluster * flashnotes stop, /usr/bin/pg_createcluster * flashnotes --start-conf=auto *, /usr/bin/pg_dropcluster --stop * flashnotes
