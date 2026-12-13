@@ -14,13 +14,12 @@ import {
   updateNote,
 } from './notes-db';
 import { applyServerNotes, readAllNotes, readSyncNote } from './sync-db';
-import type { WorkerRequest } from './protocol';
+import type { WorkerRequest, WorkerResponse } from './protocol';
 import { STORAGE_UNAVAILABLE } from './protocol';
 
-// One SharedWorker instance serves every tab of the origin, so a single
-// client owns the OPFS SAH pool and the tabs never fight over its locks.
 const scope = self as unknown as {
-  onconnect: ((event: { ports: [MessagePort] }) => void) | null;
+  onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
+  postMessage(message: WorkerResponse): void;
 };
 
 let sqlite: Promise<Sqlite3Static> | null = null;
@@ -138,18 +137,14 @@ function failure(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-scope.onconnect = (event) => {
-  const port = event.ports[0]!;
+scope.onmessage = (event) => {
+  const request = event.data;
 
-  port.onmessage = (message: MessageEvent<WorkerRequest>) => {
-    const request = message.data;
-
-    handle(request)
-      .then((result) => {
-        port.postMessage({ id: request.id, ok: true, result });
-      })
-      .catch((cause: unknown) => {
-        port.postMessage({ id: request.id, ok: false, error: failure(cause) });
-      });
-  };
+  handle(request)
+    .then((result) => {
+      scope.postMessage({ id: request.id, ok: true, result });
+    })
+    .catch((cause: unknown) => {
+      scope.postMessage({ id: request.id, ok: false, error: failure(cause) });
+    });
 };
