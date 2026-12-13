@@ -3,7 +3,9 @@ import {
   useEffect,
   useMemo,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import {
   deleteAccount as apiDeleteAccount,
@@ -52,24 +54,12 @@ function useCurrentUser() {
   return { user, setUser, loading };
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, setUser, loading } = useCurrentUser();
-
-  // Sync only for a real account: demo data lives locally and the API rejects
-  // demo syncs. A failed initial sync stays silent; the next mutation or
-  // reload retries.
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-    if (user && !user.isDemo) {
-      enableSync();
-      initialSync().catch(() => undefined);
-    } else {
-      disableSync();
-    }
-  }, [user, loading]);
-
+// The session actions behind AuthState: each one calls the API, then keeps
+// the local store's current user and the context user in step.
+function useAuthActions(
+  user: User | null,
+  setUser: Dispatch<SetStateAction<User | null>>,
+) {
   const signIn = useCallback(async (email: string, password: string) => {
     const signed = await apiSignIn(email, password);
     setLocalUser(signed.id);
@@ -109,6 +99,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLocalUser(null);
     setUser(null);
   }, []);
+
+  return { signIn, signUp, startDemo, signOut, deleteAccount };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { user, setUser, loading } = useCurrentUser();
+
+  // Sync only for a real account: demo data lives locally and the API rejects
+  // demo syncs. A failed initial sync stays silent; the next mutation or
+  // reload retries.
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+    if (user && !user.isDemo) {
+      enableSync();
+      initialSync().catch(() => undefined);
+    } else {
+      disableSync();
+    }
+  }, [user, loading]);
+
+  const { signIn, signUp, startDemo, signOut, deleteAccount } = useAuthActions(
+    user,
+    setUser,
+  );
 
   const value = useMemo<AuthState>(
     () => ({
