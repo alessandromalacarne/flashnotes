@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import {
   createNote,
   deleteNote,
   listNotes,
+  subscribeNotesChanged,
   updateNote,
   type Group,
   type Note,
@@ -17,12 +18,14 @@ vi.mock('../local/store', () => ({
   createNote: vi.fn(),
   deleteNote: vi.fn(),
   listNotes: vi.fn(),
+  subscribeNotesChanged: vi.fn(() => () => undefined),
   updateNote: vi.fn(),
 }));
 
 const mockedCreateNote = vi.mocked(createNote);
 const mockedDeleteNote = vi.mocked(deleteNote);
 const mockedListNotes = vi.mocked(listNotes);
+const mockedSubscribeNotesChanged = vi.mocked(subscribeNotesChanged);
 const mockedUpdateNote = vi.mocked(updateNote);
 
 function newHomeNote(
@@ -122,6 +125,24 @@ describe('GroupNotesPage', () => {
       within(cards[1]!).getByText(/Oct \d{1,2}, 2026/),
     ).toBeInTheDocument();
     expect(within(cards[0]!).queryByText('@errands')).not.toBeInTheDocument();
+  });
+});
+
+describe('GroupNotesPage notes-changed subscription', () => {
+  it('reloads the notes when the store reports a change from elsewhere', async () => {
+    let notify: (() => void) | null = null;
+    mockedSubscribeNotesChanged.mockImplementation((handler) => {
+      notify = handler;
+      return () => undefined;
+    });
+    renderPage();
+    expect(await screen.findByText('buy coffee')).toBeInTheDocument();
+
+    mockedListNotes.mockResolvedValue([newHomeNote(), ...notes]);
+    act(() => notify!());
+
+    expect(await screen.findByText('water the plants')).toBeInTheDocument();
+    expect(screen.getByText('3 notes')).toBeInTheDocument();
   });
 });
 

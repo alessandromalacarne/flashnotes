@@ -364,6 +364,26 @@ describe('mutation notifications', () => {
   });
 });
 
+describe('applyServerNotes notifications', () => {
+  it('notifies notes-changed subscribers after server notes land', async () => {
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+    const listener = vi.fn();
+    store.subscribeNotesChanged(listener);
+
+    const applied = store.applyServerNotes([]);
+    const worker = FakeWorker.instances[0]!;
+    worker.respond({
+      requestId: worker.posted[worker.posted.length - 1]!.requestId,
+      ok: true,
+      result: undefined,
+    });
+    await applied;
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('group deletion notifications', () => {
   function respond(result: unknown): void {
     const worker = FakeWorker.instances[0]!;

@@ -1,16 +1,18 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteGroup, listGroups } from '../local/store';
+import { deleteGroup, listGroups, subscribeNotesChanged } from '../local/store';
 import { GroupsPage } from './GroupsPage';
 
 vi.mock('../local/store', () => ({
   listGroups: vi.fn(),
   deleteGroup: vi.fn(),
+  subscribeNotesChanged: vi.fn(() => () => undefined),
 }));
 
 const mockedListGroups = vi.mocked(listGroups);
+const mockedSubscribeNotesChanged = vi.mocked(subscribeNotesChanged);
 const mockedDeleteGroup = vi.mocked(deleteGroup);
 
 const groups = [
@@ -62,6 +64,26 @@ describe('GroupsPage', () => {
       'href',
       '/app',
     );
+  });
+});
+
+describe('GroupsPage notes-changed subscription', () => {
+  it('reloads the groups when the store reports a change from elsewhere', async () => {
+    let notify: (() => void) | null = null;
+    mockedSubscribeNotesChanged.mockImplementation((handler) => {
+      notify = handler;
+      return () => undefined;
+    });
+    renderPage();
+    expect(await screen.findByText('@home')).toBeInTheDocument();
+
+    mockedListGroups.mockResolvedValue([
+      ...groups,
+      { id: 'group-3', name: 'ideas', count: 1 },
+    ]);
+    act(() => notify!());
+
+    expect(await screen.findByText('@ideas')).toBeInTheDocument();
   });
 });
 

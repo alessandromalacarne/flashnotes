@@ -10,6 +10,7 @@ vi.mock('../local/store', () => ({
   createNote: vi.fn(),
   deleteNote: vi.fn(),
   listNotes: vi.fn(),
+  subscribeNotesChanged: vi.fn(() => () => undefined),
   updateNote: vi.fn(),
 }));
 

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { listGroups, deleteGroup, type GroupWithCount } from '../local/store';
+import {
+  listGroups,
+  deleteGroup,
+  subscribeNotesChanged,
+  type GroupWithCount,
+} from '../local/store';
 import { GroupCard } from '../components/GroupCard';
 
 function useGroupList() {
@@ -11,25 +16,33 @@ function useGroupList() {
 
   useEffect(() => {
     let active = true;
+    let latestLoad = 0;
 
-    listGroups()
-      .then((loaded) => {
-        if (active) {
-          setGroups(loaded);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : i18n.t('groupsPage.loadFailed'),
-          );
-        }
-      });
+    const load = (): void => {
+      const loadId = ++latestLoad;
+      listGroups()
+        .then((loaded) => {
+          if (active && loadId === latestLoad) {
+            setGroups(loaded);
+          }
+        })
+        .catch((cause: unknown) => {
+          if (active && loadId === latestLoad) {
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : i18n.t('groupsPage.loadFailed'),
+            );
+          }
+        });
+    };
+
+    load();
+    const unsubscribe = subscribeNotesChanged(load);
 
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [i18n]);
 
