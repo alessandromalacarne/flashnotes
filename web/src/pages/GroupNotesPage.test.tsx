@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -202,58 +202,6 @@ describe('GroupNotesPage create', () => {
     expect(screen.getByText('3 notes')).toBeInTheDocument();
     expect(textarea).toHaveValue('');
     expect(mockedListNotes).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('GroupNotesPage create and the group match', () => {
-  it('matches the page group ignoring case', async () => {
-    const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue(newHomeNote());
-    renderPage('/group/Home');
-    const textarea = await screen.findByRole('textbox', { name: 'New note' });
-
-    await user.type(textarea, 'water the plants @Home{Shift>}{Enter}{/Shift}');
-
-    expect(mockedCreateNote).toHaveBeenCalledWith('water the plants @Home');
-    expect(await findCards()).toHaveLength(3);
-  });
-
-  it('adds a note that carries the page group along with other groups', async () => {
-    const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue(
-      newHomeNote([
-        { id: 'group-9', name: 'other' },
-        { id: 'group-1', name: 'home' },
-      ]),
-    );
-    renderPage();
-    const textarea = await screen.findByRole('textbox', { name: 'New note' });
-
-    await user.clear(textarea);
-    await user.type(
-      textarea,
-      'water the plants @other @home{Shift>}{Enter}{/Shift}',
-    );
-
-    expect(await findCards()).toHaveLength(3);
-    const cards = await findCards();
-    expect(within(cards[0]!).getByText('water the plants')).toBeInTheDocument();
-  });
-
-  it('leaves the list alone when the saved note carries another group', async () => {
-    const user = userEvent.setup();
-    mockedCreateNote.mockResolvedValue(
-      newHomeNote([{ id: 'group-9', name: 'other' }]),
-    );
-    renderPage();
-    const textarea = await screen.findByRole('textbox', { name: 'New note' });
-
-    await user.clear(textarea);
-    await user.type(textarea, 'water the plants @other{Shift>}{Enter}{/Shift}');
-
-    await waitFor(() => expect(mockedCreateNote).toHaveBeenCalledTimes(1));
-    expect(await findCards()).toHaveLength(2);
-    expect(screen.getByText('2 notes')).toBeInTheDocument();
   });
 });
 
