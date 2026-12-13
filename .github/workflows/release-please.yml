@@ -14,9 +14,131 @@ jobs:
   release-please:
     name: Release please
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: Run release-please
+        id: release
         uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # The deploy lives in this workflow, not in a tag-triggered one: events
+  # created with GITHUB_TOKEN (the release-please tag and release) do not
+  # trigger other workflow runs, so a separate `on: push.tags` workflow would
+  # never fire. Same-workflow jobs are not affected by that suppression.
+  checks:
+    name: audit + mido
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    name: Deploy (${{ needs.release-please.outputs.tag_name }})
+    needs: [release-please, checks]
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      DEPLOY_URL: ${{ vars.DEPLOY_URL || 'https://flashnotes.app' }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            core/package-lock.json
+            web/package-lock.json
+
+      # api and web depend on the built `file:../core` package, so the shared
+      # core has to exist in dist/ before either package builds.
+      - name: Build the shared core
+        run: |
+          npm ci --prefix core
+          npm run build --prefix core
+
+      # Dev dependencies are pruned afterwards: the server ships production
+      # node_modules only. `prisma` is a production dependency (see
+      # api/package.json) so `migrate deploy` still works on the box.
+      # prisma.config.ts resolves DATABASE_URL eagerly; generate never
+      # connects, so a dummy value satisfies it (same pattern as checks.yml).
+      - name: Build the API
+        working-directory: api
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/flashnotes
+        run: |
+          npm ci
+          npm run prisma:generate
+          npm run build
+          npm prune --omit=dev
+
+      - name: Build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      # The release keeps the repository layout (core/ next to api/) because
+      # the api resolves @flashnotes/core through a relative file: symlink.
+      # deploy.sh refuses to run on a tree whose marker does not match the tag.
+      - name: Package the release
+        run: |
+          staging="$RUNNER_TEMP/flashnotes-release"
+          mkdir -p "$staging/api" "$staging/core" "$staging/web" "$staging/scripts" "$staging/deploy"
+          cp -a core/dist core/package.json "$staging/core/"
+          cp -a api/dist api/prisma api/package.json api/prisma.config.ts "$staging/api/"
+          cp -a api/node_modules "$staging/api/"
+          cp -a web/dist "$staging/web/"
+          cp -a scripts/pg.sh "$staging/scripts/"
+          cp -a deploy/deploy.sh "$staging/deploy/"
+          printf '%s\n' "$TAG" > "$staging/.flashnotes-release"
+          test -f "$staging/api/dist/main.js"
+          test -f "$staging/api/dist/generated/prisma/client.js"
+          test -f "$staging/web/dist/index.html"
+          test -x "$staging/api/node_modules/.bin/prisma"
+          (cd "$staging/api" && node -e "import('@flashnotes/core').then(m => { if (typeof m.parseNote !== 'function') process.exit(1); })")
+          tar -czf "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" -C "$staging" .
+          ls -lh "$RUNNER_TEMP/flashnotes-$TAG.tar.gz"
+
+      - name: Connect to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/deploy_key"
+          chmod 600 "$RUNNER_TEMP/deploy_key"
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> "$RUNNER_TEMP/known_hosts" 2>/dev/null
+          printf 'Host deploy-target\n  HostName %s\n  User ubuntu\n  Port %s\n  IdentityFile %s\n  UserKnownHostsFile %s\n  StrictHostKeyChecking yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_PORT" "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/known_hosts" \
+            > "$RUNNER_TEMP/ssh_config"
+          chmod 600 "$RUNNER_TEMP/ssh_config"
+
+      - name: Upload and deploy the release
+        run: |
+          remote="/srv/flashnotes/releases/$TAG"
+          ssh -F "$RUNNER_TEMP/ssh_config" deploy-target "mkdir -p $remote"
+          scp -F "$RUNNER_TEMP/ssh_config" "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" "deploy-target:/srv/flashnotes/releases/$TAG.tar.gz"
+          ssh -F "$RUNNER_TEMP/ssh_config" deploy-target \
+            "tar -xzf /srv/flashnotes/releases/$TAG.tar.gz -C $remote && rm -f /srv/flashnotes/releases/$TAG.tar.gz && bash $remote/deploy/deploy.sh $TAG"
+
+      - name: Verify the deployment through nginx
+        run: curl -fsS --retry 3 --retry-delay 5 "$DEPLOY_URL/api/auth/me"
