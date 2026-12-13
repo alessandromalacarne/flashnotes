@@ -21,14 +21,13 @@ export const en = {
   },
   login: {
     title: 'Sign in to flashnotes',
-    subtitle:
-      'Local notes stay on this device. Server sync is not available yet.',
+    subtitle: 'Sign in to sync your notes across devices.',
     submit: 'Sign in',
     footerPrefix: 'New here?',
   },
   signup: {
     title: 'Create your flashnotes',
-    subtitle: 'Notes save on this device. Server sync is not available yet.',
+    subtitle: 'Create an account to sync your notes across devices.',
     submit: 'Create account',
     passwordHint: 'At least {{min}} characters.',
     passwordTooShort: 'Use at least {{min}} characters',
@@ -44,7 +43,7 @@ export const en = {
     groupMarker: '@group',
     heroBodyEnd:
       ', hit Shift+Enter. Find it later without sorting a single folder.',
-    saveNote: 'Saved on this device. Server sync is not available yet.',
+    saveNote: 'Saved on this device.',
     browseGroups: 'browse your groups',
     noFolders: 'No folders. No titles. No save button.',
     featureOneTitle: 'Type. Shift+Enter. Done.',
