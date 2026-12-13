@@ -14,9 +14,129 @@ jobs:
   release-please:
     name: Release please
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: Run release-please
+        id: release
         uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # This workflow, not a tag/release-triggered one, builds and publishes the
+  # deploy artifact: events created with GITHUB_TOKEN (the release-please tag
+  # and release) do not trigger other workflow runs. The production box has
+  # no inbound SSH, so it polls this Release and pulls the asset itself
+  # (deploy/pull-release.sh); publishing the asset IS the deploy trigger.
+  checks:
+    name: audit + mido
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+
+  publish:
+    name: Publish release asset (${{ needs.release-please.outputs.tag_name }})
+    needs: [release-please, checks]
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    # Uploading the asset needs to write to the Release release-please made.
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    # The production environment is the approval gate: the box deploys
+    # whatever asset appears on the Release, so this is the last human stop.
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            core/package-lock.json
+            web/package-lock.json
+
+      # api and web depend on the built `file:../core` package, so the shared
+      # core has to exist in dist/ before either package builds.
+      - name: Build the shared core
+        run: |
+          npm ci --prefix core
+          npm run build --prefix core
+
+      # Dev dependencies are pruned afterwards: the server ships production
+      # node_modules only. `prisma` is a production dependency (see
+      # api/package.json) so `migrate deploy` still works on the box.
+      # prisma.config.ts resolves DATABASE_URL eagerly; generate never
+      # connects, so a dummy value satisfies it (same pattern as checks.yml).
+      - name: Build the API
+        working-directory: api
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/flashnotes
+        run: |
+          npm ci
+          npm run prisma:generate
+          npm run build
+          npm prune --omit=dev
+
+      - name: Build the web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      # The release keeps the repository layout (core/ next to api/) because
+      # the api resolves @flashnotes/core through a relative file: symlink.
+      # deploy.sh refuses to run on a tree whose marker does not match the tag.
+      - name: Package the release
+        run: |
+          staging="$RUNNER_TEMP/flashnotes-release"
+          mkdir -p "$staging/api" "$staging/core" "$staging/web" "$staging/scripts" "$staging/deploy"
+          cp -a core/dist core/package.json "$staging/core/"
+          cp -a api/dist api/prisma api/package.json api/prisma.config.ts "$staging/api/"
+          cp -a api/node_modules "$staging/api/"
+          cp -a web/dist "$staging/web/"
+          cp -a scripts/pg.sh "$staging/scripts/"
+          cp -a deploy/deploy.sh deploy/pull-release.sh "$staging/deploy/"
+          printf '%s\n' "$TAG" > "$staging/.flashnotes-release"
+          test -f "$staging/api/dist/main.js"
+          test -f "$staging/api/dist/generated/prisma/client.js"
+          test -f "$staging/web/dist/index.html"
+          test -x "$staging/api/node_modules/.bin/prisma"
+          # The tarball becomes a public Release asset: never ship secrets.
+          # The staging list above is explicit, and this guards it.
+          test ! -e "$staging/api/.env"
+          (cd "$staging/api" && node -e "import('@flashnotes/core').then(m => { if (typeof m.parseNote !== 'function') process.exit(1); })")
+          tar -czf "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" -C "$staging" .
+          if tar -tzf "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" | grep -Eq '(^|/)\.env$'; then
+            echo "refusing to publish: tarball contains a .env file" >&2
+            exit 1
+          fi
+          (cd "$RUNNER_TEMP" && sha256sum "flashnotes-$TAG.tar.gz" > "flashnotes-$TAG.tar.gz.sha256")
+          ls -lh "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" "$RUNNER_TEMP/flashnotes-$TAG.tar.gz.sha256"
+
+      # Publishing the asset is the deploy: the box polls Releases and pulls
+      # it within one timer interval. No SSH, no deploy secrets. --clobber
+      # makes a job retry replace a half-uploaded asset set instead of
+      # failing on "already exists".
+      - name: Upload the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" \
+            "$RUNNER_TEMP/flashnotes-$TAG.tar.gz" \
+            "$RUNNER_TEMP/flashnotes-$TAG.tar.gz.sha256" \
+            --clobber

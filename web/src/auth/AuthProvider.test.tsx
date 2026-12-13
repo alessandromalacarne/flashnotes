@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { getCurrentUser, pushSync, signIn } from '../api';
+import { deleteAccount, getCurrentUser, pushSync, signIn } from '../api';
 import type {
   RouterToTab,
   TabToRouter,
   WorkerRequest,
   WorkerResponse,
 } from '../local/protocol';
+import { setLocalUser } from '../local/store';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
@@ -18,7 +19,15 @@ vi.mock('../api', () => ({
   signOut: vi.fn(),
   signUp: vi.fn(),
   startDemo: vi.fn(),
+  deleteAccount: vi.fn(),
 }));
+
+vi.mock('../local/store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../local/store')>();
+  return { ...actual, setLocalUser: vi.fn(actual.setLocalUser) };
+});
+
+const mockedSetLocalUser = vi.mocked(setLocalUser);
 
 // The store leads in a single-tab test: the router fake elects it, and the
 // dedicated worker fake answers every request with an empty result.
@@ -80,6 +89,8 @@ beforeEach(() => {
   vi.stubGlobal('SharedWorker', FakeSharedWorker);
   vi.mocked(getCurrentUser).mockResolvedValue(null);
   vi.mocked(signIn).mockResolvedValue(ana);
+  // clearAllMocks keeps implementations from the previous test alive.
+  vi.mocked(deleteAccount).mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -162,5 +173,46 @@ describe('sync wiring', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(pushSync).not.toHaveBeenCalled();
+  });
+});
+
+describe('account deletion', () => {
+  it('keeps the menu open with an alert when the delete request fails', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    vi.mocked(deleteAccount).mockRejectedValue(new Error('failed'));
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'delete account' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: 'Account' })).toBeInTheDocument();
+  });
+
+  it('deletes the account and returns to the landing page signed out', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'delete account' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() =>
+      expect(mockedSetLocalUser).toHaveBeenLastCalledWith(null),
+    );
+    expect(
+      await screen.findByText('Capture thoughts in seconds.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Try demo' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Account' }),
+    ).not.toBeInTheDocument();
   });
 });

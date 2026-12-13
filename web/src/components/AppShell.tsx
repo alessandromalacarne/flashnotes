@@ -10,7 +10,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'text-ink' : 'text-ink-faint transition-colors hover:text-ink';
 
 export function AppShell() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -19,6 +19,11 @@ export function AppShell() {
 
   async function handleSignOut() {
     await signOut().catch(() => undefined);
+    navigate('/', { replace: true });
+  }
+
+  async function handleDeleteAccount() {
+    await deleteAccount();
     navigate('/', { replace: true });
   }
 
@@ -42,7 +47,11 @@ export function AppShell() {
         </NavLink>
         <LanguageSwitcher />
         {user ? (
-          <AccountMenu user={user} onSignOut={() => void handleSignOut()} />
+          <AccountMenu
+            user={user}
+            onSignOut={() => void handleSignOut()}
+            onDeleteAccount={handleDeleteAccount}
+          />
         ) : (
           <Link
             to="/login"

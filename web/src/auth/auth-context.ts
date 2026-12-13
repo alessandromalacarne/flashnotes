@@ -8,6 +8,7 @@ export interface AuthState {
   signUp(email: string, password: string): Promise<User>;
   startDemo(): Promise<User>;
   signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);
