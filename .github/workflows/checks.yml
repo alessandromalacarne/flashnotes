@@ -123,3 +123,19 @@ jobs:
           name: guardrails-report-${{ matrix.target }}
           path: .mido/report-${{ matrix.target }}.md
           if-no-files-found: ignore
+
+  shell-tests:
+    name: shell tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # deploy.sh / pull-release.sh / pg.sh ship in the release artifact but
+      # are not TypeScript: no mido target runs their suites, so without this
+      # job a broken deploy script passes every gate.
+      - name: Run deploy shell tests
+        run: |
+          bash deploy/deploy.test.sh
+          bash deploy/pull-release.test.sh
+          bash scripts/pg-autostart.test.sh
