@@ -46,6 +46,10 @@ npm install
 npm run dev                  # app at http://localhost:5173 (proxies /api to the API)
 ```
 
+Production deploys automatically when a release is published (CI builds,
+the server migrates and flips a symlink). Server setup and operations:
+[DEPLOY.md](DEPLOY.md).
+
 ## Using it
 
 1. Open the app and sign up (password: 12–128 characters).
