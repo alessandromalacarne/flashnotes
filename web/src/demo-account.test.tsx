@@ -55,6 +55,7 @@ vi.mock('./local/store', () => ({
   listNotes: mocks.listNotes,
   listGroups: mocks.listGroups,
   setLocalUser: mocks.setLocalUser,
+  subscribeNotesChanged: vi.fn(() => () => undefined),
   prepareDemoData: mocks.prepareDemoData,
   clearDemoData: mocks.clearDemoData,
 }));

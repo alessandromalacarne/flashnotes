@@ -142,9 +142,13 @@ scope.onmessage = (event) => {
 
   handle(request)
     .then((result) => {
-      scope.postMessage({ id: request.id, ok: true, result });
+      scope.postMessage({ requestId: request.requestId, ok: true, result });
     })
     .catch((cause: unknown) => {
-      scope.postMessage({ id: request.id, ok: false, error: failure(cause) });
+      scope.postMessage({
+        requestId: request.requestId,
+        ok: false,
+        error: failure(cause),
+      });
     });
 };

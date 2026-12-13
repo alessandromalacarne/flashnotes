@@ -19,13 +19,13 @@ export const STORAGE_UNAVAILABLE =
   'Local storage is unavailable. This browser cannot open the local notes database.';
 
 export type WorkerRequest = LocalOperation & {
-  id: number;
+  requestId: number;
   userId: string;
 };
 
 export type WorkerResponse =
-  | { id: number; ok: true; result: unknown }
-  | { id: number; ok: false; error: string };
+  | { requestId: number; ok: true; result: unknown }
+  | { requestId: number; ok: false; error: string };
 
 // Tab <-> SharedWorker-router messages. The router owns no storage: the
 // first tab to say hello leads and runs the database worker; every other
@@ -33,10 +33,30 @@ export type WorkerResponse =
 export type TabToRouter =
   | { kind: 'hello'; tabId: string }
   | { kind: 'claim'; tabId: string }
-  | { kind: 'request'; tabId: string; id: number; request: WorkerRequest }
-  | { kind: 'response'; tabId: string; id: number; response: WorkerResponse };
+  | {
+      kind: 'request';
+      tabId: string;
+      requestId: number;
+      request: WorkerRequest;
+    }
+  | {
+      kind: 'response';
+      tabId: string;
+      requestId: number;
+      response: WorkerResponse;
+    };
 
 export type RouterToTab =
   | { kind: 'role'; leader: boolean; leaderTabId: string | null }
-  | { kind: 'request'; tabId: string; id: number; request: WorkerRequest }
-  | { kind: 'response'; tabId: string; id: number; response: WorkerResponse };
+  | {
+      kind: 'request';
+      tabId: string;
+      requestId: number;
+      request: WorkerRequest;
+    }
+  | {
+      kind: 'response';
+      tabId: string;
+      requestId: number;
+      response: WorkerResponse;
+    };

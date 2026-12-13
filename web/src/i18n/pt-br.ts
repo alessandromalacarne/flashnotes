@@ -21,15 +21,13 @@ export const ptBR = {
   },
   login: {
     title: 'Entrar no flashnotes',
-    subtitle:
-      'As notas locais ficam neste dispositivo. A sincronização com o servidor ainda não está disponível.',
+    subtitle: 'Entre para sincronizar suas notas entre dispositivos.',
     submit: 'Entrar',
     footerPrefix: 'Novo por aqui?',
   },
   signup: {
     title: 'Crie seu flashnotes',
-    subtitle:
-      'As notas são salvas neste dispositivo. A sincronização com o servidor ainda não está disponível.',
+    subtitle: 'Crie uma conta para sincronizar suas notas entre dispositivos.',
     submit: 'Criar conta',
     passwordHint: 'Pelo menos {{min}} caracteres.',
     passwordTooShort: 'Use pelo menos {{min}} caracteres',
@@ -45,8 +43,7 @@ export const ptBR = {
     groupMarker: '@group',
     heroBodyEnd:
       ', pressione Shift+Enter. Encontre-o mais tarde sem organizar uma única pasta.',
-    saveNote:
-      'Salvo neste dispositivo. A sincronização com o servidor ainda não está disponível.',
+    saveNote: 'Salvo neste dispositivo.',
     browseGroups: 'veja seus grupos',
     noFolders: 'Sem pastas. Sem títulos. Sem botão de salvar.',
     featureOneTitle: 'Escreva. Shift+Enter. Pronto.',

@@ -21,6 +21,7 @@ vi.mock('../local/store', () => ({
   listNotes: vi.fn(),
   listGroups: vi.fn(),
   setLocalUser: vi.fn(),
+  subscribeNotesChanged: vi.fn(() => () => undefined),
   updateNote: vi.fn(),
 }));
 

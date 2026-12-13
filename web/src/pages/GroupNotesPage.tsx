@@ -1,3 +1,4 @@
+import { normalizeGroupName } from '@flashnotes/core';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -5,6 +6,7 @@ import {
   createNote,
   deleteNote,
   listNotes,
+  subscribeNotesChanged,
   updateNote,
   type Note,
 } from '../local/store';
@@ -18,25 +20,33 @@ function useGroupNotes(group: string) {
 
   useEffect(() => {
     let active = true;
+    let latestLoad = 0;
 
-    listNotes(group)
-      .then((loaded) => {
-        if (active) {
-          setNotes(loaded);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : i18n.t('groupNotesPage.loadFailed'),
-          );
-        }
-      });
+    const load = (): void => {
+      const loadId = ++latestLoad;
+      listNotes(group)
+        .then((loaded) => {
+          if (active && loadId === latestLoad) {
+            setNotes(loaded);
+          }
+        })
+        .catch((cause: unknown) => {
+          if (active && loadId === latestLoad) {
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : i18n.t('groupNotesPage.loadFailed'),
+            );
+          }
+        });
+    };
+
+    load();
+    const unsubscribe = subscribeNotesChanged(load);
 
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [group, i18n]);
 
@@ -51,7 +61,7 @@ function useNoteActions(
   group: string,
   setNotes: Dispatch<SetStateAction<Note[] | null>>,
 ) {
-  const target = group.toLowerCase();
+  const target = normalizeGroupName(group);
 
   async function create(content: string) {
     const created = await createNote(content);

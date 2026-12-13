@@ -50,6 +50,12 @@ describe('createNote', () => {
 
     expect(note.groups.map((group) => group.name)).toEqual(['café']);
   });
+
+  it('finds notes by the decomposed form of a group name', () => {
+    const note = createNote(db, 'buy coffee @caf\u00e9');
+
+    expect(noteIds('cafe\u0301')).toEqual([note.id]);
+  });
 });
 
 describe('database isolation', () => {

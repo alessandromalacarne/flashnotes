@@ -135,21 +135,33 @@ describe('setLocalUser', () => {
     const guestOperation = store.listGroups();
     const worker = FakeWorker.instances[0]!;
     expect(worker.posted[0]!.userId).toBe('browser-local');
-    worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
+    worker.respond({
+      requestId: worker.posted[0]!.requestId,
+      ok: true,
+      result: [],
+    });
     await guestOperation;
 
     store.setLocalUser('user-1');
     const firstAccountOperation = store.listGroups();
     expect(worker.posted[1]!.userId).toBe('user-1');
     expect(worker.posted[1]).not.toHaveProperty('legacyUserId');
-    worker.respond({ id: worker.posted[1]!.id, ok: true, result: [] });
+    worker.respond({
+      requestId: worker.posted[1]!.requestId,
+      ok: true,
+      result: [],
+    });
     await firstAccountOperation;
 
     store.setLocalUser('user-2');
     const secondAccountOperation = store.listGroups();
     expect(worker.posted[2]!.userId).toBe('user-2');
     expect(worker.posted[2]).not.toHaveProperty('legacyUserId');
-    worker.respond({ id: worker.posted[2]!.id, ok: true, result: [] });
+    worker.respond({
+      requestId: worker.posted[2]!.requestId,
+      ok: true,
+      result: [],
+    });
     await secondAccountOperation;
   });
 
@@ -164,7 +176,11 @@ describe('setLocalUser', () => {
 
     const worker = FakeWorker.instances[0]!;
     expect(worker.posted[0]!.userId).toBe('user-1');
-    worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
+    worker.respond({
+      requestId: worker.posted[0]!.requestId,
+      ok: true,
+      result: [],
+    });
     await operation;
   });
 });
@@ -177,7 +193,7 @@ describe('database identity', () => {
     const firstWorker = FakeWorker.instances[0]!;
     const databaseId = firstWorker.posted[0]!.userId;
     firstWorker.respond({
-      id: firstWorker.posted[0]!.id,
+      requestId: firstWorker.posted[0]!.requestId,
       ok: true,
       result: [],
     });
@@ -193,7 +209,7 @@ describe('database identity', () => {
     expect(databaseId).toBe('user-1');
     expect(reloadedWorker.posted[0]!.userId).toBe('user-1');
     reloadedWorker.respond({
-      id: reloadedWorker.posted[0]!.id,
+      requestId: reloadedWorker.posted[0]!.requestId,
       ok: true,
       result: [],
     });
@@ -222,7 +238,11 @@ describe('worker requests', () => {
       content: 'buy coffee @home',
     });
 
-    worker.respond({ id: worker.posted[0]!.id, ok: true, result: note });
+    worker.respond({
+      requestId: worker.posted[0]!.requestId,
+      ok: true,
+      result: note,
+    });
     await expect(pending).resolves.toEqual(note);
   });
 });
@@ -237,7 +257,11 @@ describe('worker forwarding', () => {
       const worker = FakeWorker.instances[0]!;
       expect(worker.posted[0]!.op).toBe(operation);
 
-      worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
+      worker.respond({
+        requestId: worker.posted[0]!.requestId,
+        ok: true,
+        result: [],
+      });
       await pending;
     });
   }
@@ -251,7 +275,7 @@ describe('worker responses', () => {
     const pending = store.updateNote('missing', 'tea @work');
     const worker = FakeWorker.instances[0]!;
     worker.respond({
-      id: worker.posted[0]!.id,
+      requestId: worker.posted[0]!.requestId,
       ok: false,
       error: 'Note not found',
     });
@@ -265,7 +289,7 @@ describe('worker responses', () => {
 
     const first = store.listGroups();
     FakeWorker.instances[0]!.respond({
-      id: FakeWorker.instances[0]!.posted[0]!.id,
+      requestId: FakeWorker.instances[0]!.posted[0]!.requestId,
       ok: true,
       result: [],
     });
@@ -273,7 +297,7 @@ describe('worker responses', () => {
 
     const second = store.listGroups();
     FakeWorker.instances[0]!.respond({
-      id: FakeWorker.instances[0]!.posted[1]!.id,
+      requestId: FakeWorker.instances[0]!.posted[1]!.requestId,
       ok: true,
       result: [],
     });
@@ -287,7 +311,7 @@ describe('mutation notifications', () => {
   function respondLast(note?: unknown): void {
     const worker = FakeWorker.instances[0]!;
     worker.respond({
-      id: worker.posted[worker.posted.length - 1]!.id,
+      requestId: worker.posted[worker.posted.length - 1]!.requestId,
       ok: true,
       result: note ?? [],
     });
@@ -340,11 +364,31 @@ describe('mutation notifications', () => {
   });
 });
 
+describe('applyServerNotes notifications', () => {
+  it('notifies notes-changed subscribers after server notes land', async () => {
+    const store = await loadStore();
+    store.setLocalUser('user-1');
+    const listener = vi.fn();
+    store.subscribeNotesChanged(listener);
+
+    const applied = store.applyServerNotes([]);
+    const worker = FakeWorker.instances[0]!;
+    worker.respond({
+      requestId: worker.posted[worker.posted.length - 1]!.requestId,
+      ok: true,
+      result: undefined,
+    });
+    await applied;
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('group deletion notifications', () => {
   function respond(result: unknown): void {
     const worker = FakeWorker.instances[0]!;
     worker.respond({
-      id: worker.posted[worker.posted.length - 1]!.id,
+      requestId: worker.posted[worker.posted.length - 1]!.requestId,
       ok: true,
       result,
     });
@@ -422,7 +466,11 @@ describe('worker failures', () => {
 
     const first = store.listGroups();
     const worker = FakeWorker.instances[0]!;
-    worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
+    worker.respond({
+      requestId: worker.posted[0]!.requestId,
+      ok: true,
+      result: [],
+    });
     await first;
 
     worker.failPost = true;
@@ -454,8 +502,8 @@ describe('follower routing', () => {
     shared.port.deliver({
       kind: 'response',
       tabId: request.tabId,
-      id: request.id,
-      response: { id: request.id, ok: true, result: [] },
+      requestId: request.requestId,
+      response: { requestId: request.requestId, ok: true, result: [] },
     });
     await expect(pending).resolves.toEqual([]);
   });
@@ -481,7 +529,11 @@ describe('follower routing', () => {
 
     const next = store.listGroups();
     const worker = FakeWorker.instances[0]!;
-    worker.respond({ id: worker.posted[0]!.id, ok: true, result: [] });
+    worker.respond({
+      requestId: worker.posted[0]!.requestId,
+      ok: true,
+      result: [],
+    });
     await expect(next).resolves.toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { parseNote } from '@flashnotes/core';
+import { normalizeGroupName, parseNote } from '@flashnotes/core';
 import type { LocalDatabase } from './database';
 import { newId } from './ids';
 
@@ -161,7 +161,7 @@ export function listNotes(db: LocalDatabase, group: string): Note[] {
      JOIN groups ON groups.id = note_groups.group_id
      WHERE groups.name = ? AND notes.deleted_at IS NULL
      ORDER BY notes.created_at DESC, notes.id DESC`,
-    [group.toLowerCase()],
+    [normalizeGroupName(group)],
   );
 
   const ids = rows.map((row) => String(row[0]));
