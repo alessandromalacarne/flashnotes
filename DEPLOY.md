@@ -78,7 +78,11 @@ sudo visudo -cf /etc/sudoers.d/flashnotes
 sudo mkdir -p /srv/flashnotes/deploy
 sudo install -m 755 deploy/pull-release.sh /srv/flashnotes/deploy/pull-release.sh
 sudo systemctl daemon-reload
-sudo systemctl enable --now flashnotes-api redis-server flashnotes-deploy-pull.timer
+sudo systemctl enable --now redis-server flashnotes-deploy-pull.timer
+# Enable the API without starting it: there is no `current` symlink until
+# the first deploy flips one, and the manual API (step 4) still owns port
+# 3000 meanwhile. The first deploy's restart activates the unit.
+sudo systemctl enable flashnotes-api
 
 # 3b. Existing clusters were created --start-conf=manual, which
 #     postgresql.service skips at boot. Flip the live one to auto (new
