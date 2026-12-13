@@ -75,13 +75,13 @@ describe('sqlite worker', () => {
     mocks.createNote.mockReturnValue(note);
 
     const response = await send({
-      id: 1,
+      requestId: 1,
       userId: 'user-1',
       op: 'createNote',
       content: 'buy coffee @home',
     });
 
-    expect(response).toEqual({ id: 1, ok: true, result: note });
+    expect(response).toEqual({ requestId: 1, ok: true, result: note });
     expect(mocks.sqliteDatabase).toHaveBeenCalledTimes(1);
     expect(mocks.migrate).toHaveBeenCalledTimes(1);
     expect(mocks.installOpfsSAHPoolVfs).toHaveBeenCalledWith({
@@ -111,13 +111,13 @@ describe('sqlite worker', () => {
     operations[expected as keyof typeof operations].mockReturnValue('result');
 
     const response = await send({
-      id: 2,
+      requestId: 2,
       userId: 'user-2',
       op,
       ...extra,
     } as WorkerRequest);
 
-    expect(response).toMatchObject({ id: 2, ok: true });
+    expect(response).toMatchObject({ requestId: 2, ok: true });
     expect(operations[expected as keyof typeof operations]).toHaveBeenCalled();
   });
 });
@@ -129,13 +129,17 @@ describe('sqlite worker errors', () => {
     });
 
     const response = await send({
-      id: 3,
+      requestId: 3,
       userId: 'user-3',
       op: 'createNote',
       content: 'buy coffee @home',
     });
 
-    expect(response).toEqual({ id: 3, ok: false, error: 'Note not found' });
+    expect(response).toEqual({
+      requestId: 3,
+      ok: false,
+      error: 'Note not found',
+    });
   });
 
   it('reports a friendly error when the database cannot open', async () => {
@@ -143,13 +147,13 @@ describe('sqlite worker errors', () => {
     mocks.installOpfsSAHPoolVfs.mockRejectedValue(new Error('no OPFS'));
 
     const response = await send({
-      id: 4,
+      requestId: 4,
       userId: 'user-4',
       op: 'listGroups',
     });
 
     expect(response).toEqual({
-      id: 4,
+      requestId: 4,
       ok: false,
       error:
         'Local storage is unavailable. This browser cannot open the local notes database.',
@@ -163,11 +167,15 @@ describe('sqlite worker errors', () => {
     });
 
     const response = await send({
-      id: 5,
+      requestId: 5,
       userId: 'user-5',
       op: 'listGroups',
     });
 
-    expect(response).toEqual({ id: 5, ok: false, error: 'plain failure' });
+    expect(response).toEqual({
+      requestId: 5,
+      ok: false,
+      error: 'plain failure',
+    });
   });
 });

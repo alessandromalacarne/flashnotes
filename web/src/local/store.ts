@@ -46,8 +46,8 @@ const pending = new Map<
   number,
   { resolve(value: unknown): void; reject(reason: unknown): void }
 >();
-// Leader only: dedicated-worker id -> the tab that asked for it.
-const forwarded = new Map<number, { tabId: string; id: number }>();
+// Leader only: dedicated-worker request id -> the tab that asked for it.
+const forwarded = new Map<number, { tabId: string; requestId: number }>();
 
 // Keep anonymous notes separate from account-specific local databases.
 export function setLocalUser(userId: string | null): void {
@@ -94,13 +94,13 @@ function rejectAllPending(cause: unknown): void {
   pending.clear();
 }
 
-function settle(id: number, response: WorkerResponse): void {
-  const entry = pending.get(id);
+function settle(requestId: number, response: WorkerResponse): void {
+  const entry = pending.get(requestId);
   if (!entry) {
     return;
   }
 
-  pending.delete(id);
+  pending.delete(requestId);
   if (response.ok) {
     entry.resolve(response.result);
   } else {
@@ -110,18 +110,18 @@ function settle(id: number, response: WorkerResponse): void {
 
 function sendResponse(
   toTabId: string,
-  id: number,
+  requestId: number,
   response: WorkerResponse,
 ): void {
   if (toTabId === tabId) {
-    settle(id, response);
+    settle(requestId, response);
     return;
   }
 
   const message: TabToRouter = {
     kind: 'response',
     tabId: toTabId,
-    id,
+    requestId,
     response,
   };
   try {
@@ -138,8 +138,8 @@ function failAll(): void {
   rejectAllPending(cause);
   for (const origin of forwarded.values()) {
     if (origin.tabId !== tabId) {
-      sendResponse(origin.tabId, origin.id, {
-        id: origin.id,
+      sendResponse(origin.tabId, origin.requestId, {
+        requestId: origin.requestId,
         ok: false,
         error: STORAGE_UNAVAILABLE,
       });
@@ -150,13 +150,13 @@ function failAll(): void {
 
 function receiveFromWorker(event: MessageEvent<WorkerResponse>): void {
   const response = event.data;
-  const origin = forwarded.get(response.id);
+  const origin = forwarded.get(response.requestId);
   if (!origin) {
     return;
   }
 
-  forwarded.delete(response.id);
-  sendResponse(origin.tabId, origin.id, response);
+  forwarded.delete(response.requestId);
+  sendResponse(origin.tabId, origin.requestId, response);
 }
 
 function getWorker(): Worker {
@@ -184,32 +184,35 @@ function getWorker(): Worker {
 // fresh worker-local id; the reply is routed back by receiveFromWorker.
 function dispatchToWorker(
   originTabId: string,
-  originId: number,
+  originRequestId: number,
   request: WorkerRequest,
 ): void {
   let active: Worker;
   try {
     active = getWorker();
   } catch {
-    sendResponse(originTabId, originId, {
-      id: originId,
+    sendResponse(originTabId, originRequestId, {
+      requestId: originRequestId,
       ok: false,
       error: STORAGE_UNAVAILABLE,
     });
     return;
   }
 
-  const workerId = nextRequestId;
+  const workerRequestId = nextRequestId;
   nextRequestId += 1;
-  forwarded.set(workerId, { tabId: originTabId, id: originId });
+  forwarded.set(workerRequestId, {
+    tabId: originTabId,
+    requestId: originRequestId,
+  });
 
   try {
-    active.postMessage({ ...request, id: workerId });
+    active.postMessage({ ...request, requestId: workerRequestId });
   } catch {
-    forwarded.delete(workerId);
+    forwarded.delete(workerRequestId);
     worker = null;
-    sendResponse(originTabId, originId, {
-      id: originId,
+    sendResponse(originTabId, originRequestId, {
+      requestId: originRequestId,
       ok: false,
       error: STORAGE_UNAVAILABLE,
     });
@@ -265,13 +268,13 @@ function onRouterMessage(event: MessageEvent<RouterToTab>): void {
 
   if (message.kind === 'request') {
     if (role === 'leader') {
-      dispatchToWorker(message.tabId, message.id, message.request);
+      dispatchToWorker(message.tabId, message.requestId, message.request);
     }
     return;
   }
 
   if (message.tabId === tabId) {
-    settle(message.id, message.response);
+    settle(message.requestId, message.response);
   }
 }
 
@@ -359,14 +362,17 @@ function callAsAttempt<T>(
     return roleReady.then(() => callAsAttempt(userId, operation, attempts));
   }
 
-  const id = nextRequestId;
+  const requestId = nextRequestId;
   nextRequestId += 1;
-  const request: WorkerRequest = { ...operation, id, userId };
+  const request: WorkerRequest = { ...operation, requestId, userId };
 
   const attempt = new Promise<T>((resolve, reject) => {
     if (role === 'leader') {
-      pending.set(id, { resolve: (value) => resolve(value as T), reject });
-      dispatchToWorker(tabId, id, request);
+      pending.set(requestId, {
+        resolve: (value) => resolve(value as T),
+        reject,
+      });
+      dispatchToWorker(tabId, requestId, request);
       return;
     }
 
@@ -375,12 +381,17 @@ function callAsAttempt<T>(
       return;
     }
 
-    pending.set(id, { resolve: (value) => resolve(value as T), reject });
+    pending.set(requestId, { resolve: (value) => resolve(value as T), reject });
     try {
-      const message: TabToRouter = { kind: 'request', tabId, id, request };
+      const message: TabToRouter = {
+        kind: 'request',
+        tabId,
+        requestId,
+        request,
+      };
       shared.port.postMessage(message);
     } catch {
-      pending.delete(id);
+      pending.delete(requestId);
       reject(storageError());
     }
   });
