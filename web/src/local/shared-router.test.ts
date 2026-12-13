@@ -76,16 +76,16 @@ describe('shared router', () => {
     follower.send({
       kind: 'request',
       tabId: 'tab-b',
-      id: 7,
-      request: { id: 7, userId: 'user-1', op: 'listGroups' },
+      requestId: 7,
+      request: { requestId: 7, userId: 'user-1', op: 'listGroups' },
     });
 
     expect(leader.messages).toEqual([
       {
         kind: 'request',
         tabId: 'tab-b',
-        id: 7,
-        request: { id: 7, userId: 'user-1', op: 'listGroups' },
+        requestId: 7,
+        request: { requestId: 7, userId: 'user-1', op: 'listGroups' },
       },
     ]);
     expect(follower.messages).toHaveLength(1);
@@ -103,16 +103,16 @@ describe('shared router responses', () => {
     leader.send({
       kind: 'response',
       tabId: 'tab-b',
-      id: 7,
-      response: { id: 7, ok: true, result: [] },
+      requestId: 7,
+      response: { requestId: 7, ok: true, result: [] },
     });
 
     expect(follower.messages).toEqual([
       {
         kind: 'response',
         tabId: 'tab-b',
-        id: 7,
-        response: { id: 7, ok: true, result: [] },
+        requestId: 7,
+        response: { requestId: 7, ok: true, result: [] },
       },
     ]);
     expect(bystander.messages).toHaveLength(0);
@@ -146,8 +146,8 @@ describe('shared router responses', () => {
     port.send({
       kind: 'request',
       tabId: 'tab-x',
-      id: 3,
-      request: { id: 3, userId: 'user-1', op: 'listGroups' },
+      requestId: 3,
+      request: { requestId: 3, userId: 'user-1', op: 'listGroups' },
     });
     expect(port.messages).toHaveLength(0);
 
@@ -156,8 +156,8 @@ describe('shared router responses', () => {
     expect(leader.messages).toContainEqual({
       kind: 'request',
       tabId: 'tab-x',
-      id: 3,
-      request: { id: 3, userId: 'user-1', op: 'listGroups' },
+      requestId: 3,
+      request: { requestId: 3, userId: 'user-1', op: 'listGroups' },
     });
   });
 });

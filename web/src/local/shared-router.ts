@@ -33,7 +33,7 @@ function flushQueue(): void {
       leader.port.postMessage({
         kind: 'request',
         tabId: message.tabId,
-        id: message.id,
+        requestId: message.requestId,
         request: message.request,
       } satisfies RouterToTab);
     }
@@ -95,7 +95,7 @@ scope.onconnect = (event) => {
         const forwarded: RouterToTab = {
           kind: 'request',
           tabId: data.tabId,
-          id: data.id,
+          requestId: data.requestId,
           request: data.request,
         };
         leader.port.postMessage(forwarded);
@@ -111,7 +111,7 @@ scope.onconnect = (event) => {
     target?.port.postMessage({
       kind: 'response',
       tabId: data.tabId,
-      id: data.id,
+      requestId: data.requestId,
       response: data.response,
     } satisfies RouterToTab);
   };

@@ -125,6 +125,21 @@ describe('listing dumps', () => {
       response.body.map((note: { content: string }) => note.content),
     ).toEqual(['another item', 'home item']);
   });
+
+  it('filters dumps by deck in a different unicode normal form', async () => {
+    await agent
+      .post('/notes')
+      .send({ content: 'home item @caf\u00e9' })
+      .expect(201);
+
+    const response = await agent
+      .get(`/notes?group=${encodeURIComponent('cafe\u0301')}`)
+      .expect(200);
+
+    expect(
+      response.body.map((note: { content: string }) => note.content),
+    ).toEqual(['home item']);
+  });
 });
 
 describe('updating a dump', () => {

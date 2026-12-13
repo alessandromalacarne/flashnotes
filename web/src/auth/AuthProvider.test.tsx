@@ -66,7 +66,7 @@ class FakeWorker {
   postMessage(request: WorkerRequest): void {
     this.posted.push(request);
     this.onmessage?.({
-      data: { id: request.id, ok: true, result: [] },
+      data: { requestId: request.requestId, ok: true, result: [] },
     } as MessageEvent<WorkerResponse>);
   }
 }

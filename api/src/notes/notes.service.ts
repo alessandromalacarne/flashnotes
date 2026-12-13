@@ -1,4 +1,4 @@
-import { parseNote } from '@flashnotes/core';
+import { normalizeGroupName, parseNote } from '@flashnotes/core';
 import {
   BadRequestException,
   Injectable,
@@ -45,7 +45,9 @@ export class NotesService {
     return this.prisma.note.findMany({
       where: {
         userId,
-        ...(group ? { groups: { some: { name: group.toLowerCase() } } } : {}),
+        ...(group
+          ? { groups: { some: { name: normalizeGroupName(group) } } }
+          : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: {

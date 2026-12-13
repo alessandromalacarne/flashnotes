@@ -104,7 +104,7 @@ Feature modules under `api/src/<feature>/`, each with `*.module.ts`, `*.controll
 ## Web architecture
 
 - `src/api.ts` is the only HTTP client. Reuse `request()` and `errorMessage()`; don't call `fetch` from components — centralizes error handling and base URL.
-- Routing uses `react-router` (v8 package name, not `react-router-dom`). Public: `/`, `/login`, `/signup`. Protected: `/app`, `/app/decks`, `/app/deck/:deck` behind `RequireAuth`; auth pages sit behind `PublicOnly`.
+- Routing uses `react-router` (v8 package name, not `react-router-dom`). Public: `/`, `/login`, `/signup`. `/app` mounts `AppShell` directly with no guard (anonymous local workspace), with child routes index (`NotePage`), `groups` and `group/:group`; auth pages sit behind `PublicOnly`.
 - Redirect targets go through `returnTo()`; never navigate to a raw `location.state` — prevents open redirect vulnerabilities.
 - Vite proxy targets `http://127.0.0.1:3000` and rewrites `/api`. Do not add `changeOrigin`: the API's CSRF check compares `Origin` and `Host`.
 - Components in `src/components/`, pages in `src/pages/`, session context and guards in `src/auth/`.
