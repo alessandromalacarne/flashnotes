@@ -19,7 +19,7 @@ RELEASES="$APP_ROOT/releases"
 RELEASE="$RELEASES/$TAG"
 CURRENT="$APP_ROOT/current"
 
-export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
+export PATH="$PATH:/usr/local/bin:/usr/bin:/bin"
 
 log() { printf '[deploy] %s\n' "$*"; }
 die() { printf '[deploy] ERROR: %s\n' "$*" >&2; exit 1; }
