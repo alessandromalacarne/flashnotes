@@ -67,7 +67,10 @@ ensure_cluster() {
         args=(--port "$PORT")
       fi
       # --auth=trust keeps pg_createcluster from rewriting initdb's pg_hba.conf.
-      as_root pg_createcluster "$version" "$CLUSTER" --start-conf=manual \
+      # --start-conf=auto so postgresql.service starts the cluster at boot
+      # (#113); clusters created manual predate this — DEPLOY.md step 3 flips
+      # an existing cluster's start.conf by hand.
+      as_root pg_createcluster "$version" "$CLUSTER" --start-conf=auto \
         "${args[@]}" -- --auth=trust -U postgres
     fi
   elif [ ! -s "$PGDATA/PG_VERSION" ]; then

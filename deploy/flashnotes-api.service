@@ -1,6 +1,7 @@
 [Unit]
 Description=flashnotes API
-After=network.target
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target postgresql.service redis-server.service
 
 [Service]
 Type=simple
@@ -12,8 +13,8 @@ ExecStart=/usr/bin/node dist/main
 Restart=on-failure
 RestartSec=5
 
-# Installed now, enabled never (for now): deploys are automatic, boot
-# persistence is not — see DEPLOY.md. Run `systemctl enable` only if that
-# policy ever changes.
+# Enabled at boot (see DEPLOY.md step 3): PostgreSQL (start-conf=auto),
+# Redis, and the API all start on reboot; postgresql.service only starts
+# clusters whose start.conf is auto, which pg.sh now ensures.
 [Install]
 WantedBy=multi-user.target
