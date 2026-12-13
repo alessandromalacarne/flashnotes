@@ -12,9 +12,11 @@ interval (average ~2.5 min) plus download time. Nothing builds on the
 server, and no inbound port is needed: the box only makes outbound HTTPS
 requests to `api.github.com` / `github.com`.
 
-Scope is **deploy-only**: the API unit is not enabled at boot. After a
-reboot, the manual-start procedure below still applies (the poll timer
-starting does not help — it sees the tag already current and does nothing).
+Boot persistence is enabled: the API unit, Redis, and the PostgreSQL
+cluster (via `start-conf=auto`) all start on reboot, so the current release
+comes back without operator action. One ordering dependency remains: the
+API starts from the `current` symlink, so a release must have been deployed
+at least once before the first reboot for anything to serve.
 
 ## Topology and paths
 
@@ -34,7 +36,7 @@ server ──outbound HTTPS, every 5 min──▶ api.github.com / github.com
 | `/srv/flashnotes/releases/<tag>/`         | One unpacked release: `core/`, `api/`, `web/dist`, `scripts/`, `deploy/` |
 | `/srv/flashnotes/current`                 | Symlink to the active release                                  |
 | `/etc/flashnotes/api.env`                 | API environment (`DATABASE_URL`, `REDIS_URL`, `NODE_ENV=production`), mode `0600` |
-| `/etc/systemd/system/flashnotes-api.service` | API unit; `WorkingDirectory=/srv/flashnotes/current/api`   |
+| `/etc/systemd/system/flashnotes-api.service` | API unit (enabled at boot); `WorkingDirectory=/srv/flashnotes/current/api` |
 | `/etc/sudoers.d/flashnotes`               | Scoped NOPASSWD sudo for `ubuntu` (restart API, start Redis, pg cluster ops) |
 | `/var/www/flashnotes`                     | After cutover: symlink to `/srv/flashnotes/current/web/dist`   |
 | `/srv/flashnotes/deploy/pull-release.sh`  | Installed poller (manual updates, unlike `deploy.sh` which ships in each release) |
@@ -65,8 +67,8 @@ sudo chown ubuntu:ubuntu /srv/flashnotes
 sudo install -m 600 -o ubuntu -g ubuntu /dev/null /etc/flashnotes/api.env
 sudoedit /etc/flashnotes/api.env   # DATABASE_URL=..., REDIS_URL=..., NODE_ENV=production
 
-# 3. Units + sudoers + poller (from a repo checkout).
-#    Do NOT `systemctl enable` the API unit; DO enable the poll timer.
+# 3. Units + sudoers + poller (from a repo checkout). Enable the API, Redis,
+#    and the poll timer for boot persistence.
 sudo install -m 644 deploy/flashnotes-api.service /etc/systemd/system/flashnotes-api.service
 sudo install -m 644 deploy/flashnotes-deploy-pull.service /etc/systemd/system/flashnotes-deploy-pull.service
 sudo install -m 644 deploy/flashnotes-deploy-pull.timer /etc/systemd/system/flashnotes-deploy-pull.timer
@@ -75,7 +77,14 @@ sudo visudo -cf /etc/sudoers.d/flashnotes
 sudo mkdir -p /srv/flashnotes/deploy
 sudo install -m 755 deploy/pull-release.sh /srv/flashnotes/deploy/pull-release.sh
 sudo systemctl daemon-reload
-sudo systemctl enable --now flashnotes-deploy-pull.timer
+sudo systemctl enable --now flashnotes-api redis-server flashnotes-deploy-pull.timer
+
+# 3b. Existing clusters were created --start-conf=manual, which
+#     postgresql.service skips at boot. Flip the live one to auto (new
+#     clusters created by pg.sh are auto already). This is an operator
+#     command, not a NOPASSWD sudoers entry, by design.
+sudo sed -i -E 's/^([[:space:]]*start_conf[[:space:]]*=).*/\1 auto/' /etc/postgresql/*/flashnotes/start.conf
+grep -H '^start_conf' /etc/postgresql/*/flashnotes/start.conf   # expect: start_conf = auto
 sudo -l -U ubuntu   # sanity check the scoped sudo rights
 
 # 4. Stop the manually-run API process. Leave PostgreSQL and Redis running.
@@ -124,16 +133,32 @@ sudo systemctl restart flashnotes-api
 curl -fsS http://127.0.0.1:3000/auth/me
 ```
 
-## After a reboot (manual, by design)
+## After a reboot
+
+Nothing to do: `postgresql.service` starts the auto cluster, Redis and the
+API are enabled units, and the API unit orders itself after both. Verify:
+
+```bash
+systemctl is-active flashnotes-api redis-server
+pg_lsclusters            # flashnotes cluster should be online
+curl -fsS http://127.0.0.1:3000/auth/me
+```
+
+If something is down, the manual fallback is still:
 
 ```bash
 /srv/flashnotes/current/scripts/pg.sh start
 sudo systemctl start redis-server
 sudo systemctl start flashnotes-api
+journalctl -u flashnotes-api -n 50 --no-pager
 ```
 
 ## Troubleshooting
 
+- **Site down after a reboot:** check `systemctl is-active flashnotes-api
+  redis-server` and `pg_lsclusters`. The usual causes are step 3 not fully
+  applied (API/Redis not enabled) or the cluster still `start_conf = manual`
+  (step 3b not run — `postgresql.service` skips manual clusters at boot).
 - **Workflow fails at checks:** no asset is uploaded; the poller sees the
   latest release with no asset and waits. Fix `master` and cut a new release.
 - **Nothing deploys and the poller logs "no deploy asset yet":** the publish
