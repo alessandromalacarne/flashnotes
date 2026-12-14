@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.7.0...v0.8.0) (2026-12-14)
+
+
+### Added
+
+* **api:** remove the demo sign-in endpoint ([fcd6794](https://github.com/alessandromalacarne/flashnotes/commit/fcd6794e8cce83f06dc0f4fbbfaeb1c03ff3cff3))
+* remove the demo account, keep the anonymous workspace ([0f330b9](https://github.com/alessandromalacarne/flashnotes/commit/0f330b9d5dcf98cb59592dbd9e662d627405be6d))
+* **web:** replace Try demo with an app link ([fb78708](https://github.com/alessandromalacarne/flashnotes/commit/fb7870871bc90ea37142b9195f4e2c4a4d3c8bb0))
+
+
+### Fixed
+
+* **web:** match language switcher to nav buttons ([9dd44a4](https://github.com/alessandromalacarne/flashnotes/commit/9dd44a4f25b39dbb52faa24bdb15abbcf310770b))
+* **web:** match language switcher to nav text buttons ([b96c681](https://github.com/alessandromalacarne/flashnotes/commit/b96c681974a70571b5763dda4c4e0095e06dd545))
+
+
+### Changed
+
+* **api:** remove legacy notes and groups routes and tables ([4ba997b](https://github.com/alessandromalacarne/flashnotes/commit/4ba997b6f644744ebb6ca30ff55ab48f56c6a231))
+* **core:** remove isDemo from the User type ([c4bf36b](https://github.com/alessandromalacarne/flashnotes/commit/c4bf36ba64ce8bc714eb60c5136ddba4371455ff))
+* remove contracts directory ([5f80a16](https://github.com/alessandromalacarne/flashnotes/commit/5f80a165ab1a79effd7abfe7ec4cb968751c93fc))
+
 ## [0.7.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.6.0...v0.7.0) (2026-12-13)
 
 
