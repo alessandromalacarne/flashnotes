@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.8.0...v0.9.0) (2026-12-14)
+
+
+### Added
+
+* **web:** add legal pages and notice links ([819bde9](https://github.com/alessandromalacarne/flashnotes/commit/819bde9d651689b938d329e2d07090baa622c0d3))
+* **web:** add LGPD legal pages and hosting documents ([af73c96](https://github.com/alessandromalacarne/flashnotes/commit/af73c96060efd06a18e6252d92b24b03fd952ed4))
+
+
+### Changed
+
+* **web:** generate root legal markdown from web source ([3207789](https://github.com/alessandromalacarne/flashnotes/commit/3207789b2b52fcd1ad84d0f444ca799bcc0aa8ce))
+
 ## [0.8.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.7.0...v0.8.0) (2026-12-14)
 
 
