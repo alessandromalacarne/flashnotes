@@ -42,9 +42,10 @@ instances operated by third parties have their own controller.
   on `User`; the notice is informational and relies on contract performance as
   the legal basis. If a clickwrap record is needed later, add fields to `User`
   with a Prisma migration and API tests.
-- The public notice commits the operator to retention limits for infrastructure
-  access logs (30 days), privacy-channel messages (up to 12 months) and
-  backups (up to 30 days). Those are operator tasks on the production server —
-  verify they are configured and documented before relying on the notice.
+- The public notice states no fixed retention periods for infrastructure
+  access logs, privacy-channel messages or backups, because none is configured
+  in this repository today; it describes them as operator-configured. If a
+  period is configured on the production server, tighten the notice wording
+  to match (see `retention-policy.md`).
 - These documents are operational templates prepared from the codebase; have
   Brazilian counsel review them before relying on them as legal advice.

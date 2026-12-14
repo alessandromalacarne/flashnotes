@@ -64,9 +64,9 @@ Poderemos divulgar dados quando necessário para cumprir lei, ordem judicial ou 
 - Marcadores de exclusão de notas sincronizadas: permanecem enquanto a conta existir para propagar a exclusão entre dispositivos e são apagados com a conta.
 - Sessões: até 3 dias de inatividade ou 14 dias no total.
 - Contadores de segurança e limites de uso: mantidos em memória e descartados quando o serviço é reiniciado ou quando a janela expira.
-- Mensagens enviadas ao canal de privacidade: mantidas pelo tempo necessário para atender você e, depois, por até 12 meses para comprovação do atendimento, salvo obrigação legal.
-- Logs de acesso da infraestrutura: mantidos por até 30 dias, salvo investigação de incidente ou obrigação legal.
-- Cópias de segurança, caso existam, são mantidas por até 30 dias.
+- Mensagens enviadas ao canal de privacidade: mantidas na caixa do provedor pelo tempo necessário para atender você; nenhum prazo automático de exclusão está configurado atualmente, e as mensagens são excluídas manualmente quando não forem mais necessárias, salvo obrigação legal.
+- Logs de acesso da infraestrutura: mantidos no servidor de produção conforme a configuração do servidor do operador, para segurança e investigação de incidentes; nenhum prazo fixo de exclusão está atualmente definido por este serviço, salvo obrigação legal.
+- Cópias de segurança, caso existam, são mantidas conforme a configuração de backup do operador; este serviço não define atualmente um prazo fixo de retenção de cópias de segurança.
 
 A exclusão da conta remove os dados do servidor, mas a cópia local salva no seu navegador (banco SQLite local) não é apagada automaticamente pelo servidor. Para removê-la, limpe os dados do site flashnotes.app nas configurações do navegador no dispositivo.
 
@@ -176,9 +176,9 @@ We may disclose data when necessary to comply with law, a court order or to prot
 - Sync deletion markers: kept while the account exists to propagate deletions across devices and deleted with the account.
 - Sessions: up to 3 days of inactivity or 14 days total.
 - Security counters and usage limits: kept in memory and discarded when the service restarts or the window expires.
-- Messages sent to the privacy channel: kept for as long as needed to respond to you and then for up to 12 months as proof of handling, subject to legal obligations.
-- Infrastructure access logs: kept for up to 30 days, unless needed for an incident investigation or legal obligation.
-- Backups, if any exist, are kept for up to 30 days.
+- Messages sent to the privacy channel: kept in the provider mailbox for as long as needed to respond to you; no automatic deletion period is currently set, and messages are deleted manually when no longer needed, subject to legal obligations.
+- Infrastructure access logs: kept on the production server under the operator server configuration for security and incident investigation; no fixed deletion period is currently set by this service, subject to legal obligations.
+- Backups, if any exist, are kept under the operator backup configuration; this service does not currently set a fixed backup retention period.
 
 Deleting your account removes server data, but the local copy saved in your browser (local SQLite database) is not deleted automatically by the server. To remove it, clear flashnotes.app site data in your browser settings on the device.
 

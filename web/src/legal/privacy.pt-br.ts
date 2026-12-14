@@ -127,9 +127,9 @@ export const privacyPtBr: LegalDocument = {
             'Marcadores de exclusão de notas sincronizadas: permanecem enquanto a conta existir para propagar a exclusão entre dispositivos e são apagados com a conta.',
             'Sessões: até 3 dias de inatividade ou 14 dias no total.',
             'Contadores de segurança e limites de uso: mantidos em memória e descartados quando o serviço é reiniciado ou quando a janela expira.',
-            'Mensagens enviadas ao canal de privacidade: mantidas pelo tempo necessário para atender você e, depois, por até 12 meses para comprovação do atendimento, salvo obrigação legal.',
-            'Logs de acesso da infraestrutura: mantidos por até 30 dias, salvo investigação de incidente ou obrigação legal.',
-            'Cópias de segurança, caso existam, são mantidas por até 30 dias.',
+            'Mensagens enviadas ao canal de privacidade: mantidas na caixa do provedor pelo tempo necessário para atender você; nenhum prazo automático de exclusão está configurado atualmente, e as mensagens são excluídas manualmente quando não forem mais necessárias, salvo obrigação legal.',
+            'Logs de acesso da infraestrutura: mantidos no servidor de produção conforme a configuração do servidor do operador, para segurança e investigação de incidentes; nenhum prazo fixo de exclusão está atualmente definido por este serviço, salvo obrigação legal.',
+            'Cópias de segurança, caso existam, são mantidas conforme a configuração de backup do operador; este serviço não define atualmente um prazo fixo de retenção de cópias de segurança.',
           ],
         },
         {

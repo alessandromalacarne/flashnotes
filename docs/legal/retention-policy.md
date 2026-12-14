@@ -19,23 +19,23 @@ schema, sync behavior, infrastructure or privacy notice changes.
 | Rate-limit counters | API process memory (`@nestjs/throttler`) | Per throttler TTL window (default 60 s) | In-memory expiry |
 | Local browser notes (`web/src/local/sqlite-worker.ts`) | User device OPFS: `.flashnotes/<userId>/notes.sqlite3` | Until the user clears site data; demo database is wiped on demo sign-out | `clearDemoData` wipes demo only; **account deletion does not wipe the user's local database** |
 | Theme and language preferences | User device `localStorage` | Until the user clears browser storage | User clears site data |
-| Privacy contact messages | Gmail mailbox (Google LLC, USA) | Needed to respond, then up to 12 months for proof unless a legal obligation requires longer | Operator deletes messages after the period |
-| Infrastructure access logs (nginx / OS) | Production server | Up to 30 days unless an incident or legal obligation requires longer | Operator configures rotation/expiry on the server; not configured in this repo |
-| Backups (if the operator configures any) | Production backup storage | Up to 30 days | Operator must configure expiry, encryption and restore testing; no backup routine exists in this repo |
+| Privacy contact messages | Gmail mailbox (Google LLC, USA) | For as long as needed to respond; no automatic deletion period is set | Operator deletes messages manually when no longer needed |
+| Infrastructure access logs (nginx / OS) | Production server | Per operator server configuration; no fixed period set by this service | Operator configures rotation/expiry on the server; not configured in this repo |
+| Backups (if the operator configures any) | Production backup storage | Per operator backup configuration; no fixed period set by this service | Operator must configure expiry, encryption and restore testing; no backup routine exists in this repo |
 | Incident records | Operator-controlled | 5 years for accountability/legal defence, or longer if required | Operator retains with restricted access |
 
-## Public commitments that require operator action
+## Public notice wording on operator-controlled retention
 
-These are stated in `PRIVACY.md` and are **not** enforced by application code;
-the operator must configure and verify them on the production server:
+`PRIVACY.md` section 7 deliberately states no fixed periods for the three
+operator-controlled categories below, because none is configured in this
+repository today. If the operator later configures a period on the production
+server or mailbox, record it here, then tighten the public wording to match:
 
-1. Infrastructure access logs expire within 30 days (nginx log rotation or
-   provider retention setting), except when preserved for an incident or legal
-   obligation.
-2. Privacy-channel messages are deleted after the response window (up to 12
-   months), using the Gmail mailbox's own deletion process.
-3. Any backups are encrypted, expire within 30 days, and are included in the
-   deletion/restore procedure if introduced.
+1. Infrastructure access logs (nginx log rotation or provider retention
+   setting), except when preserved for an incident or legal obligation.
+2. Privacy-channel messages (Gmail mailbox deletion process).
+3. Backups (expiry, encryption, and inclusion in the deletion/restore
+   procedure if introduced).
 
 ## Known gaps and follow-ups
 

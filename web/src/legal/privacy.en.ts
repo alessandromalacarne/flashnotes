@@ -127,9 +127,9 @@ export const privacyEn: LegalDocument = {
             'Sync deletion markers: kept while the account exists to propagate deletions across devices and deleted with the account.',
             'Sessions: up to 3 days of inactivity or 14 days total.',
             'Security counters and usage limits: kept in memory and discarded when the service restarts or the window expires.',
-            'Messages sent to the privacy channel: kept for as long as needed to respond to you and then for up to 12 months as proof of handling, subject to legal obligations.',
-            'Infrastructure access logs: kept for up to 30 days, unless needed for an incident investigation or legal obligation.',
-            'Backups, if any exist, are kept for up to 30 days.',
+            'Messages sent to the privacy channel: kept in the provider mailbox for as long as needed to respond to you; no automatic deletion period is currently set, and messages are deleted manually when no longer needed, subject to legal obligations.',
+            'Infrastructure access logs: kept on the production server under the operator server configuration for security and incident investigation; no fixed deletion period is currently set by this service, subject to legal obligations.',
+            'Backups, if any exist, are kept under the operator backup configuration; this service does not currently set a fixed backup retention period.',
           ],
         },
         {
