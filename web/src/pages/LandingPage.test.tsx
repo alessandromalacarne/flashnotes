@@ -27,5 +27,12 @@ describe('landing page', () => {
     expect(
       within(screen.getByRole('main')).getByRole('link', { name: /sign in/i }),
     ).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute(
+      'href',
+      '/terms',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Privacy Notice' }),
+    ).toHaveAttribute('href', '/privacy');
   });
 });

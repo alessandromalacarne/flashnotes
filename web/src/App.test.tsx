@@ -139,6 +139,24 @@ describe('landing page', () => {
   });
 });
 
+describe('legal pages', () => {
+  it('opens the privacy notice straight from the URL', async () => {
+    renderApp('/privacy');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Privacy Notice' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the terms of use straight from the URL', async () => {
+    renderApp('/terms');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Terms of Use' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('anonymous workspace', () => {
   it('lets a guest create notes from the app without signing in', async () => {
     const user = userEvent.setup();

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -147,6 +147,18 @@ describe('signing up', () => {
       'Use at least 12 characters',
     );
     expect(mockedSignUp).not.toHaveBeenCalled();
+  });
+
+  it('shows the terms and privacy notice links before signing up', async () => {
+    renderApp('/signup');
+    const main = await screen.findByRole('main');
+
+    expect(
+      within(main).getByRole('link', { name: 'Terms of Use' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      within(main).getByRole('link', { name: 'Privacy Notice' }),
+    ).toHaveAttribute('href', '/privacy');
   });
 
   it('creates the account and lands on the composer', async () => {
