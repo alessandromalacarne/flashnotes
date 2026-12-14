@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -136,6 +136,36 @@ describe('landing page', () => {
     expect(
       screen.queryByRole('button', { name: /try demo/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('legal pages', () => {
+  it('opens the privacy notice straight from the URL', async () => {
+    renderApp('/privacy');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Privacy Notice' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the terms of use straight from the URL', async () => {
+    renderApp('/terms');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Terms of Use' }),
+    ).toBeInTheDocument();
+  });
+
+  it('links to the legal pages from the in-app footer', async () => {
+    renderApp('/app');
+
+    const footer = await screen.findByRole('contentinfo');
+    expect(
+      within(footer).getByRole('link', { name: 'Terms of Use' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      within(footer).getByRole('link', { name: 'Privacy Notice' }),
+    ).toHaveAttribute('href', '/privacy');
   });
 });
 

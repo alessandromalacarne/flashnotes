@@ -9,7 +9,9 @@ import { GroupsPage } from './pages/GroupsPage';
 import { NotePage } from './pages/NotePage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { SignUpPage } from './pages/SignUpPage';
+import { TermsPage } from './pages/TermsPage';
 
 function App() {
   const { i18n } = useTranslation();
@@ -30,6 +32,8 @@ function App() {
     <AuthProvider>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route
           path="/login"
           element={
