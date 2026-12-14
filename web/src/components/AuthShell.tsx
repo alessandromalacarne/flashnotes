@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Brand } from '../components/Brand';
+import { LegalLinks } from '../components/LegalLinks';
 
 interface AuthShellProps {
   title: string;
@@ -28,6 +29,10 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
           </div>
         </section>
       </main>
+
+      <footer className="px-5 pb-5 text-xs sm:px-8">
+        <LegalLinks className="justify-center" />
+      </footer>
     </div>
   );
 }

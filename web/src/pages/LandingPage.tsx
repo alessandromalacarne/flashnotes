@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useOptionalAuth } from '../auth/auth-context';
 import { Brand } from '../components/Brand';
 import { Composer } from '../components/Composer';
+import { LegalLinks } from '../components/LegalLinks';
 import { OpenAppLink } from '../components/OpenAppLink';
 import { createNote } from '../local/store';
 
@@ -128,7 +129,10 @@ function LandingFooter() {
     <footer className="border-t border-line/70">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-5 py-6 text-xs text-ink-faint sm:px-8">
         <p>{t('landing.footerCapture')}</p>
-        <p className="ml-auto">{t('landing.footerBuilt')}</p>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <LegalLinks />
+          <p>{t('landing.footerBuilt')}</p>
+        </div>
       </div>
     </footer>
   );

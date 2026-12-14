@@ -33,6 +33,15 @@ export const en = {
     passwordHint: 'At least {{min}} characters.',
     passwordTooShort: 'Use at least {{min}} characters',
     footerPrefix: 'Already have an account?',
+    notice:
+      'By creating an account, you agree to the <terms>Terms of Use</terms> and acknowledge that you have read the <privacy>Privacy Notice</privacy>.',
+  },
+  legal: {
+    label: 'Legal',
+    terms: 'Terms of Use',
+    privacy: 'Privacy Notice',
+    lastUpdated: 'Last updated: {{date}}',
+    backHome: 'Back to flashnotes',
   },
   landing: {
     tryFlashnotes: 'Try flashnotes',

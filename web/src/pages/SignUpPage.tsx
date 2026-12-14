@@ -1,9 +1,11 @@
 import { MIN_PASSWORD_LENGTH } from '@flashnotes/core';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { AuthForm } from '../components/AuthForm';
 import { AuthShell } from '../components/AuthShell';
+
+const legalLinkClass = 'text-mark-strong underline-offset-4 hover:underline';
 
 export function SignUpPage() {
   const { signUp } = useAuth();
@@ -16,6 +18,15 @@ export function SignUpPage() {
         submitLabel={t('signup.submit')}
         passwordAutoComplete="new-password"
         passwordHint={t('signup.passwordHint', { min: MIN_PASSWORD_LENGTH })}
+        notice={
+          <Trans
+            i18nKey="signup.notice"
+            components={{
+              terms: <Link to="/terms" className={legalLinkClass} />,
+              privacy: <Link to="/privacy" className={legalLinkClass} />,
+            }}
+          />
+        }
         onSubmit={async (email, password) => {
           if (password.length < MIN_PASSWORD_LENGTH) {
             throw new Error(

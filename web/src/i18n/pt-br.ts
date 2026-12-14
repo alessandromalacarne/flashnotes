@@ -33,6 +33,15 @@ export const ptBR = {
     passwordHint: 'Pelo menos {{min}} caracteres.',
     passwordTooShort: 'Use pelo menos {{min}} caracteres',
     footerPrefix: 'Já tem uma conta?',
+    notice:
+      'Ao criar uma conta, você concorda com os <terms>Termos de Uso</terms> e declara ter lido o <privacy>Aviso de Privacidade</privacy>.',
+  },
+  legal: {
+    label: 'Legal',
+    terms: 'Termos de Uso',
+    privacy: 'Aviso de Privacidade',
+    lastUpdated: 'Última atualização: {{date}}',
+    backHome: 'Voltar ao flashnotes',
   },
   landing: {
     tryFlashnotes: 'Experimente o flashnotes',

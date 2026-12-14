@@ -3,28 +3,36 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { AccountMenu } from './AccountMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { LegalLinks } from './LegalLinks';
 import appPkg from '../../package.json';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'text-ink' : 'text-ink-faint transition-colors hover:text-ink';
 
-export function AppShell() {
-  const { user, signOut, deleteAccount } = useAuth();
-  const { t } = useTranslation();
+function useAccountActions() {
+  const { signOut, deleteAccount } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const onGroupArea =
-    pathname === '/app/groups' || pathname.startsWith('/app/group/');
 
-  async function handleSignOut() {
+  async function signOutAndLeave() {
     await signOut().catch(() => undefined);
     navigate('/', { replace: true });
   }
 
-  async function handleDeleteAccount() {
+  async function deleteAndLeave() {
     await deleteAccount();
     navigate('/', { replace: true });
   }
+
+  return { signOutAndLeave, deleteAndLeave };
+}
+
+export function AppShell() {
+  const { user } = useAuth();
+  const { signOutAndLeave, deleteAndLeave } = useAccountActions();
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const onGroupArea =
+    pathname === '/app/groups' || pathname.startsWith('/app/group/');
 
   return (
     <div className="flex h-dvh flex-col p-3 sm:p-5">
@@ -48,8 +56,8 @@ export function AppShell() {
         {user ? (
           <AccountMenu
             user={user}
-            onSignOut={() => void handleSignOut()}
-            onDeleteAccount={handleDeleteAccount}
+            onSignOut={() => void signOutAndLeave()}
+            onDeleteAccount={deleteAndLeave}
           />
         ) : (
           <Link
@@ -65,8 +73,9 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <footer className="shrink-0 pt-2 text-xs text-ink-faint">
-        v{appPkg.version}
+      <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-ink-faint">
+        <span>v{appPkg.version}</span>
+        <LegalLinks />
       </footer>
     </div>
   );

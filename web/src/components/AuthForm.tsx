@@ -8,6 +8,7 @@ interface AuthFormProps {
   submitLabel: string;
   passwordAutoComplete: 'current-password' | 'new-password';
   passwordHint?: string;
+  notice?: ReactNode;
   footer: ReactNode;
   onSubmit: (email: string, password: string) => Promise<void>;
 }
@@ -111,6 +112,7 @@ export function AuthForm({
   submitLabel,
   passwordAutoComplete,
   passwordHint,
+  notice,
   footer,
   onSubmit,
 }: AuthFormProps) {
@@ -136,6 +138,12 @@ export function AuthForm({
       >
         {submitLabel}
       </button>
+
+      {notice ? (
+        <p className="mt-4 text-center text-xs leading-relaxed text-ink-faint">
+          {notice}
+        </p>
+      ) : null}
 
       <p className="mt-5 text-center text-sm text-ink-faint">{footer}</p>
     </form>
