@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { AccountMenu } from './AccountMenu';
-import { DemoBanner } from './DemoBanner';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import appPkg from '../../package.json';
 
@@ -61,8 +60,6 @@ export function AppShell() {
           </Link>
         )}
       </nav>
-
-      {user?.isDemo ? <DemoBanner userId={user.id} /> : null}
 
       <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />

@@ -81,7 +81,7 @@ Feature modules under `api/src/<feature>/`, each with `*.module.ts`, `*.controll
 - ESM with `module: nodenext`: relative imports must end in `.js` (see Core Principles).
 - Prisma client is generated into `api/src/generated/prisma` (gitignored). Never edit it; rerun `npm run prisma:generate` (see Core Principles).
 - Global `ValidationPipe({ whitelist: true, transform: true })` is installed in `src/setup.ts`. DTO validation uses `class-validator`; `@Transform` runs before validators, which is why email trimming lives there.
-- Errors are Nest HTTP exceptions with a human-readable message: `400` for invalid dumps, `404` for unknown dump/deck, `401` for bad credentials, `409` for duplicate email, `204` for deletes/sign-out.
+- Errors are Nest HTTP exceptions with a human-readable message: `400` for invalid requests, `401` for bad credentials, `409` for duplicate email, `204` for deletes/sign-out.
 
 ### Auth
 
@@ -90,10 +90,10 @@ Feature modules under `api/src/<feature>/`, each with `*.module.ts`, `*.controll
 - `@Public()` only on `POST /auth/sign-up` and `POST /auth/sign-in`.
 - `GET /auth/me` uses `@Authenticate({ optional: true })` and returns `200 { user: null }` for anonymous callers — not 401.
 - New e2e tests must use `signedInAgent(app)` from `test/test-app.ts`; a bare `request(app.getHttpServer())` gets 401.
-- `truncateAll()` must clear `User` along with `Dump` and `Deck`.
+- `truncateAll()` must clear `User` (its `SyncNote`/`SyncState` rows cascade).
 - Cookie is `Secure`/`__Host-` only when `NODE_ENV=production`. The e2e config pins `NODE_ENV=test` so supertest sends the plain `sid` cookie over HTTP.
 - Emails are trimmed in the DTO, then NFC-normalized and lowercased in `UsersRepository` — prevents duplicate accounts from unicode variants.
-- Sessions are in-memory: restarting the API signs everyone out. Dumps and decks are not user-scoped yet.
+- Sessions are in-memory: restarting the API signs everyone out.
 
 ### Notes, groups and the shared core
 

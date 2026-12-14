@@ -13,11 +13,10 @@ import {
   signIn as apiSignIn,
   signOut as apiSignOut,
   signUp as apiSignUp,
-  startDemo as apiStartDemo,
   type User,
 } from '../api';
 import { AuthContext, type AuthState } from './auth-context';
-import { clearDemoData, prepareDemoData, setLocalUser } from '../local/store';
+import { setLocalUser } from '../local/store';
 import { disableSync, enableSync, initialSync } from '../local/sync';
 
 function useCurrentUser() {
@@ -56,10 +55,7 @@ function useCurrentUser() {
 
 // The session actions behind AuthState: each one calls the API, then keeps
 // the local store's current user and the context user in step.
-function useAuthActions(
-  user: User | null,
-  setUser: Dispatch<SetStateAction<User | null>>,
-) {
+function useAuthActions(setUser: Dispatch<SetStateAction<User | null>>) {
   const signIn = useCallback(async (email: string, password: string) => {
     const signed = await apiSignIn(email, password);
     setLocalUser(signed.id);
@@ -74,25 +70,14 @@ function useAuthActions(
     return created;
   }, []);
 
-  const startDemo = useCallback(async () => {
-    const demo = await apiStartDemo();
-    setLocalUser(demo.id);
-    await prepareDemoData(demo.id);
-    setUser(demo);
-    return demo;
-  }, []);
-
   const signOut = useCallback(async () => {
     try {
-      if (user?.isDemo) {
-        await clearDemoData(user.id);
-      }
       await apiSignOut();
     } finally {
       setLocalUser(null);
       setUser(null);
     }
-  }, [user]);
+  }, []);
 
   const deleteAccount = useCallback(async () => {
     await apiDeleteAccount();
@@ -100,20 +85,20 @@ function useAuthActions(
     setUser(null);
   }, []);
 
-  return { signIn, signUp, startDemo, signOut, deleteAccount };
+  return { signIn, signUp, signOut, deleteAccount };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, setUser, loading } = useCurrentUser();
 
-  // Sync only for a real account: demo data lives locally and the API rejects
-  // demo syncs. A failed initial sync stays silent; the next mutation or
+  // Sync only for a signed-in account: the anonymous workspace never leaves
+  // the browser. A failed initial sync stays silent; the next mutation or
   // reload retries.
   useEffect(() => {
     if (loading) {
       return;
     }
-    if (user && !user.isDemo) {
+    if (user) {
       enableSync();
       initialSync().catch(() => undefined);
     } else {
@@ -121,10 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, loading]);
 
-  const { signIn, signUp, startDemo, signOut, deleteAccount } = useAuthActions(
-    user,
-    setUser,
-  );
+  const { signIn, signUp, signOut, deleteAccount } = useAuthActions(setUser);
 
   const value = useMemo<AuthState>(
     () => ({
@@ -132,11 +114,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       signIn,
       signUp,
-      startDemo,
       signOut,
       deleteAccount,
     }),
-    [user, loading, signIn, signUp, startDemo, signOut, deleteAccount],
+    [user, loading, signIn, signUp, signOut, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

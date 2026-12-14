@@ -1,12 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
-import {
-  enterDemo,
-  seedDemoUser,
-  visitor,
-  type DemoWorld,
-} from './demo-account.steps.js';
 import { createTestApp, signedInAgent, truncateAll } from './test-app.js';
 import {
   CREATED,
@@ -40,22 +34,6 @@ describe('sync access', () => {
 
     await anonymous.get('/sync').expect(401);
     await anonymous.post('/sync').send({ notes: [] }).expect(401);
-  });
-
-  it('refuses demo accounts because their notes stay local', async () => {
-    const world: DemoWorld = { app, prisma };
-    await seedDemoUser(world);
-    const demo = visitor(world);
-    await enterDemo(world, demo).expect(200);
-
-    const read = await demo.get('/sync').expect(403);
-    expect(read.body.message).toBe('Demo accounts do not sync');
-
-    const write = await demo
-      .post('/sync')
-      .send({ notes: [note()] })
-      .expect(403);
-    expect(write.body.message).toBe('Demo accounts do not sync');
   });
 });
 
