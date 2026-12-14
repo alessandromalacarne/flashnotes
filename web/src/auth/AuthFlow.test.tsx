@@ -161,6 +161,18 @@ describe('signing up', () => {
     ).toHaveAttribute('href', '/privacy');
   });
 
+  it('links to the legal pages from the auth page footer', async () => {
+    renderApp('/login');
+
+    const footer = await screen.findByRole('contentinfo');
+    expect(
+      within(footer).getByRole('link', { name: 'Terms of Use' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      within(footer).getByRole('link', { name: 'Privacy Notice' }),
+    ).toHaveAttribute('href', '/privacy');
+  });
+
   it('creates the account and lands on the composer', async () => {
     renderApp('/signup');
     const user = await fillCredentials(
