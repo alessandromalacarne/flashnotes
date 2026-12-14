@@ -1,4 +1,4 @@
-import { PRIVACY_CONTACT_EMAIL, type LegalDocument } from './types';
+import { PRIVACY_CONTACT_EMAIL, type LegalDocument } from './types.ts';
 
 export const termsPtBr: LegalDocument = {
   title: 'Termos de Uso',

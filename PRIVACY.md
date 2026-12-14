@@ -44,7 +44,7 @@ Não fazemos publicidade, perfilamento, análise de comportamento nem decisões 
 
 ## 5. Cookies e armazenamento local
 
-Usamos um cookie essencial de sessão (nome sid, ou `__Host-` em produção) com atributos HttpOnly, SameSite=Lax e Secure em produção. Ele mantém você conectado por até 14 dias de vida absoluta e 3 dias de inatividade. Não usamos cookies de terceiros nem rastreadores.
+Usamos um cookie essencial de sessão (nome sid, ou __Host- em produção) com atributos HttpOnly, SameSite=Lax e Secure em produção. Ele mantém você conectado por até 14 dias de vida absoluta e 3 dias de inatividade. Não usamos cookies de terceiros nem rastreadores.
 
 No seu dispositivo, guardamos o tema e o idioma escolhidos no localStorage e um banco local para notas. Notas locais e dados do modo demonstração não são enviados ao servidor, exceto as notas sincronizadas quando você está conectado a uma conta real.
 
@@ -156,7 +156,7 @@ We do not run advertising, profiling, behavior analysis or automated decisions w
 
 ## 5. Cookies and local storage
 
-We use one essential session cookie (named sid, or `__Host-` in production) with HttpOnly, SameSite=Lax and Secure in production. It keeps you signed in for up to 14 days absolute lifetime and 3 days of inactivity. We do not use third-party cookies or trackers.
+We use one essential session cookie (named sid, or __Host- in production) with HttpOnly, SameSite=Lax and Secure in production. It keeps you signed in for up to 14 days absolute lifetime and 3 days of inactivity. We do not use third-party cookies or trackers.
 
 On your device, we store your selected theme and language in localStorage and a local database for notes. Local notes and demo mode data are not sent to the server, except notes synchronized while you are signed in to a real account.
 

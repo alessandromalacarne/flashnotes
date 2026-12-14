@@ -51,7 +51,9 @@ Após o encerramento, os dados serão tratados conforme o Aviso de Privacidade. 
 
 ## 7. Privacidade
 
-O tratamento de dados pessoais é descrito no Aviso de Privacidade, disponível em flashnotes.app/privacy. O controlador é o projeto flashnotes e o encarregado de proteção de dados atende pelo canal de privacidade: [flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com).
+O tratamento de dados pessoais é descrito no Aviso de Privacidade, disponível em flashnotes.app/privacy. O controlador é o projeto flashnotes e o encarregado de proteção de dados atende pelo canal de privacidade:
+
+[flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com)
 
 Você pode exercer os direitos previstos na LGPD por esse canal, conforme descrito no Aviso de Privacidade.
 
@@ -65,7 +67,9 @@ O nome flashnotes, a marca, o design e o conteúdo do site e do aplicativo perte
 
 ## 10. Legislação aplicável e contato
 
-Estes termos são regidos pelas leis da República Federativa do Brasil. Ficam ressalvadas as regras de competência e os direitos imperativos aplicáveis às relações de consumo. Para dúvidas sobre estes termos, use o canal de contato: [flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com).
+Estes termos são regidos pelas leis da República Federativa do Brasil. Ficam ressalvadas as regras de competência e os direitos imperativos aplicáveis às relações de consumo. Para dúvidas sobre estes termos, use o canal de contato:
+
+[flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com)
 
 ---
 
@@ -122,7 +126,9 @@ After termination, data will be handled as described in the Privacy Notice. Prov
 
 ## 7. Privacy
 
-The processing of personal data is described in the Privacy Notice, available at flashnotes.app/privacy. The controller is the flashnotes project and the data protection officer can be reached through the privacy channel: [flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com).
+The processing of personal data is described in the Privacy Notice, available at flashnotes.app/privacy. The controller is the flashnotes project and the data protection officer can be reached through the privacy channel:
+
+[flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com)
 
 You may exercise your rights under the LGPD through this channel, as described in the Privacy Notice.
 
@@ -136,4 +142,6 @@ The flashnotes name, brand, design and site and app content belong to the flashn
 
 ## 10. Governing law and contact
 
-These terms are governed by the laws of the Federative Republic of Brazil. Mandatory consumer rules and rights remain applicable. For questions about these terms, use the contact channel: [flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com).
+These terms are governed by the laws of the Federative Republic of Brazil. Mandatory consumer rules and rights remain applicable. For questions about these terms, use the contact channel:
+
+[flashnotes+devalesoficial@gmail.com](mailto:flashnotes+devalesoficial@gmail.com)
