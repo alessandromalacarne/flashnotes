@@ -61,6 +61,9 @@ export function renderPrivacyFile(
   );
 }
 
-export function renderTermsFile(ptBr: LegalDocument, en: LegalDocument): string {
+export function renderTermsFile(
+  ptBr: LegalDocument,
+  en: LegalDocument,
+): string {
   return renderBilingual(ptBr, en, ptBrLabels, enLabels);
 }
