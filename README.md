@@ -74,6 +74,15 @@ Group parsing is the same in the API and the web app — it lives in `@flashnote
 | `buy coffee @home now`      | (rejected)      | —             |
 | `buy coffee #home`          | (rejected)      | —             |
 
+## Legal
+
+The hosted service's public documents are available at
+[flashnotes.app/privacy](https://flashnotes.app/privacy) and
+[flashnotes.app/terms](https://flashnotes.app/terms). The same text lives in
+this repository in [PRIVACY.md](PRIVACY.md) (pt-BR + English) and
+[TERMS.md](TERMS.md), with the controller's operational LGPD records under
+[docs/legal/](docs/legal/README.md).
+
 ## Contributing
 
 Development setup, repository layout, testing commands and API reference live in [AGENTS.md](AGENTS.md).
