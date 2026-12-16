@@ -134,7 +134,7 @@ export const privacyPtBr: LegalDocument = {
         },
         {
           kind: 'paragraph',
-          text: 'A exclusão da conta remove os dados do servidor, mas a cópia local salva no seu navegador (banco SQLite local) não é apagada automaticamente pelo servidor. Para removê-la, limpe os dados do site flashnotes.app nas configurações do navegador no dispositivo.',
+          text: 'A exclusão da conta remove os dados do servidor e apaga a cópia local salva no seu navegador neste dispositivo (banco SQLite local). Se a cópia local não puder ser removida, a conta não é excluída. Você também pode remover os dados locais a qualquer momento limpando os dados do site flashnotes.app nas configurações do navegador.',
         },
       ],
     },

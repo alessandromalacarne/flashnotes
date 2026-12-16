@@ -33,11 +33,12 @@ Effective: 14 December 2026. Controller: flashnotes. Privacy / DPO contact:
 
 ## Local browser copy
 
-Account deletion removes server data but **does not** remotely wipe the user's
-local OPFS SQLite database in their browser. Tell the requester to clear
-`flashnotes.app` site data in browser settings (or use a private window if
-needed) to remove the local copy. This limitation is disclosed in
-`PRIVACY.md` section 7. Do not claim the local copy was erased by the server.
+Account deletion removes server data and wipes the user's local OPFS SQLite
+database in the browser that initiated the deletion; if the local copy cannot
+be removed, the account is not deleted. Copies in other browsers or devices
+are not reachable from that browser: tell the requester to clear
+`flashnotes.app` site data there (or use a private window if needed) to remove
+those copies. `PRIVACY.md` section 7 describes this behavior.
 
 ## Escalation and complaints
 
