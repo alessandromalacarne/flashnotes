@@ -74,7 +74,35 @@ function databaseFor(userId: string): Promise<LocalDatabase> {
   return opening;
 }
 
+async function clearDatabase(userId: string): Promise<void> {
+  const opening = databases.get(userId);
+  databases.delete(userId);
+  if (opening) {
+    try {
+      (await opening).close();
+    } catch {
+      // The open failed or the handle is already gone; wiping the pool below
+      // still removes whatever reached disk.
+    }
+  }
+
+  try {
+    const pool = await poolFor(userId);
+    pools.delete(userId);
+    await pool.wipeFiles();
+  } catch (cause) {
+    pools.delete(userId);
+    console.error('Could not remove the local notes database', cause);
+    throw new Error(STORAGE_UNAVAILABLE);
+  }
+}
+
 async function handle(request: WorkerRequest): Promise<unknown> {
+  if (request.op === 'clearUserData') {
+    await clearDatabase(request.userId);
+    return undefined;
+  }
+
   const db = await databaseFor(request.userId);
 
   switch (request.op) {

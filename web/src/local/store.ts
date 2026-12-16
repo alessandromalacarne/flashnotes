@@ -504,3 +504,10 @@ export async function applyServerNotes(notes: SyncNote[]): Promise<void> {
   notifyNotesChanged();
   broadcastNotesChanged();
 }
+
+// Addressed to a user directly, like the deletion flow needs: the account's
+// local database is wiped before the store switches to the anonymous
+// workspace, so the wipe must not depend on the current user.
+export function clearUserData(userId: string): Promise<void> {
+  return callAs(userId, { op: 'clearUserData' });
+}

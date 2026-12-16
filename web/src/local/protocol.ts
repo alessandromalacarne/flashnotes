@@ -11,7 +11,8 @@ export type LocalOperation =
   | { op: 'deleteGroup'; groupId: string }
   | { op: 'readAllNotes' }
   | { op: 'readSyncNote'; noteId: string }
-  | { op: 'applyServerNotes'; notes: SyncNote[] };
+  | { op: 'applyServerNotes'; notes: SyncNote[] }
+  | { op: 'clearUserData' };
 
 export const STORAGE_UNAVAILABLE =
   'Local storage is unavailable. This browser cannot open the local notes database.';
