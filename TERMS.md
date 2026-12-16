@@ -23,7 +23,7 @@ Você deve ter capacidade legal para celebrar estes termos ou usar o serviço co
 - As notas e demais conteúdos que você cria são seus. Você mantém a titularidade sobre eles.
 - Você nos concede uma licença limitada, não exclusiva e gratuita para hospedar, armazenar, sincronizar, transmitir e exibir seu conteúdo apenas para operar o serviço.
 - Você declara ter o direito de usar o conteúdo que envia e é responsável por ele, inclusive por dados pessoais de terceiros que eventualmente inclua em notas. Não insira conteúdo ilícito, ofensivo, malicioso ou que viole direitos de terceiros.
-- O conteúdo fica sujeito ao Aviso de Privacidade. A cópia local no navegador permanece no dispositivo até que você limpe os dados do site.
+- O conteúdo fica sujeito ao Aviso de Privacidade. A cópia local no navegador permanece neste dispositivo enquanto você usa o espaço de trabalho; excluir sua conta remove a cópia da conta deste dispositivo.
 
 ## 4. Uso aceitável
 
@@ -98,7 +98,7 @@ You must have legal capacity to enter into these terms or use the service with c
 - Notes and other content you create are yours. You retain ownership of them.
 - You grant us a limited, non-exclusive, royalty-free license to host, store, synchronize, transmit and display your content solely to operate the service.
 - You represent that you have the right to use the content you submit and you are responsible for it, including any third-party personal data you may include in notes. Do not submit unlawful, offensive or malicious content or content that infringes third-party rights.
-- Content is subject to the Privacy Notice. The local copy in your browser remains on the device until you clear site data.
+- Content is subject to the Privacy Notice. The local copy in your browser remains on this device while you use the workspace; deleting your account removes the account copy from this device.
 
 ## 4. Acceptable use
 

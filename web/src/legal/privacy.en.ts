@@ -134,7 +134,7 @@ export const privacyEn: LegalDocument = {
         },
         {
           kind: 'paragraph',
-          text: 'Deleting your account removes server data, but the local copy saved in your browser (local SQLite database) is not deleted automatically by the server. To remove it, clear flashnotes.app site data in your browser settings on the device.',
+          text: 'Deleting your account removes server data and wipes the local copy saved in your browser on this device (local SQLite database). If the local copy cannot be removed, the account is not deleted. You can also remove local data at any time by clearing flashnotes.app site data in your browser settings.',
         },
       ],
     },

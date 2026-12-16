@@ -45,7 +45,7 @@ export const termsPtBr: LegalDocument = {
             'As notas e demais conteúdos que você cria são seus. Você mantém a titularidade sobre eles.',
             'Você nos concede uma licença limitada, não exclusiva e gratuita para hospedar, armazenar, sincronizar, transmitir e exibir seu conteúdo apenas para operar o serviço.',
             'Você declara ter o direito de usar o conteúdo que envia e é responsável por ele, inclusive por dados pessoais de terceiros que eventualmente inclua em notas. Não insira conteúdo ilícito, ofensivo, malicioso ou que viole direitos de terceiros.',
-            'O conteúdo fica sujeito ao Aviso de Privacidade. A cópia local no navegador permanece no dispositivo até que você limpe os dados do site.',
+            'O conteúdo fica sujeito ao Aviso de Privacidade. A cópia local no navegador permanece neste dispositivo enquanto você usa o espaço de trabalho; excluir sua conta remove a cópia da conta deste dispositivo.',
           ],
         },
       ],
