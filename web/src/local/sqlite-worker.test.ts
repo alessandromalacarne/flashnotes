@@ -210,6 +210,54 @@ describe('sqlite worker clearUserData', () => {
   });
 });
 
+describe('sqlite worker clearUserData after open failures', () => {
+  it('wipes the pool when opening the database previously failed', async () => {
+    // A previous test left wipeFiles rejecting; clearAllMocks keeps that.
+    mocks.wipeFiles.mockReset();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.installOpfsSAHPoolVfs.mockRejectedValueOnce(new Error('no OPFS'));
+    const failed = await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'listGroups',
+    });
+    expect(failed).toMatchObject({ ok: false });
+
+    const response = await send({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({ requestId: 2, ok: true, result: undefined });
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it('wipes the pool when closing the open database throws', async () => {
+    mocks.wipeFiles.mockReset();
+    mocks.createNote.mockReturnValue({ id: 'note-1' });
+    await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
+    mocks.closeDatabase.mockImplementationOnce(() => {
+      throw new Error('close failed');
+    });
+
+    const response = await send({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({ requestId: 2, ok: true, result: undefined });
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('sqlite worker protocol probe', () => {
   it('answers the probe with the protocol result without opening a database', async () => {
     const response = await send({
