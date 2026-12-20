@@ -68,7 +68,7 @@ Poderemos divulgar dados quando necessário para cumprir lei, ordem judicial ou 
 - Logs de acesso da infraestrutura: mantidos no servidor de produção conforme a configuração do servidor do operador, para segurança e investigação de incidentes; nenhum prazo fixo de exclusão está atualmente definido por este serviço, salvo obrigação legal.
 - Cópias de segurança, caso existam, são mantidas conforme a configuração de backup do operador; este serviço não define atualmente um prazo fixo de retenção de cópias de segurança.
 
-A exclusão da conta remove os dados do servidor, mas a cópia local salva no seu navegador (banco SQLite local) não é apagada automaticamente pelo servidor. Para removê-la, limpe os dados do site flashnotes.app nas configurações do navegador no dispositivo.
+A exclusão da conta remove os dados do servidor e apaga a cópia local salva no seu navegador neste dispositivo (banco SQLite local). Se a cópia local não puder ser removida, a conta não é excluída. Você também pode remover os dados locais a qualquer momento limpando os dados do site flashnotes.app nas configurações do navegador.
 
 ## 8. Seus direitos
 
@@ -180,7 +180,7 @@ We may disclose data when necessary to comply with law, a court order or to prot
 - Infrastructure access logs: kept on the production server under the operator server configuration for security and incident investigation; no fixed deletion period is currently set by this service, subject to legal obligations.
 - Backups, if any exist, are kept under the operator backup configuration; this service does not currently set a fixed backup retention period.
 
-Deleting your account removes server data, but the local copy saved in your browser (local SQLite database) is not deleted automatically by the server. To remove it, clear flashnotes.app site data in your browser settings on the device.
+Deleting your account removes server data and wipes the local copy saved in your browser on this device (local SQLite database). If the local copy cannot be removed, the account is not deleted. You can also remove local data at any time by clearing flashnotes.app site data in your browser settings.
 
 ## 8. Your rights
 

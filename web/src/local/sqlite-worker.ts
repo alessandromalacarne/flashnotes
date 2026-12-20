@@ -14,7 +14,7 @@ import {
 } from './notes-db';
 import { applyServerNotes, readAllNotes, readSyncNote } from './sync-db';
 import type { WorkerRequest, WorkerResponse } from './protocol';
-import { STORAGE_UNAVAILABLE } from './protocol';
+import { PROTOCOL_PROBE_RESULT, STORAGE_UNAVAILABLE } from './protocol';
 
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
@@ -24,6 +24,7 @@ const scope = self as unknown as {
 let sqlite: Promise<Sqlite3Static> | null = null;
 const databases = new Map<string, Promise<LocalDatabase>>();
 const pools = new Map<string, Promise<SAHPoolUtil>>();
+const userQueues = new Map<string, Promise<void>>();
 
 function loadSqlite(): Promise<Sqlite3Static> {
   sqlite ??= (
@@ -74,7 +75,62 @@ function databaseFor(userId: string): Promise<LocalDatabase> {
   return opening;
 }
 
+// Serializes one user's operations so a wipe cannot interleave with a
+// same-user read or write that would reopen the pool being cleared.
+// Other users keep running in parallel: their pools are independent files.
+function enqueueForUser<T>(userId: string, work: () => Promise<T>): Promise<T> {
+  const previous = userQueues.get(userId) ?? Promise.resolve();
+  const current = previous.then(work);
+  const tail = current.then(
+    () => undefined,
+    () => undefined,
+  );
+  userQueues.set(userId, tail);
+  void tail.then(() => {
+    if (userQueues.get(userId) === tail) {
+      userQueues.delete(userId);
+    }
+  });
+  return current;
+}
+
+async function clearDatabase(userId: string): Promise<void> {
+  const opening = databases.get(userId);
+  databases.delete(userId);
+  if (opening) {
+    try {
+      (await opening).close();
+    } catch {
+      // The open failed or the handle is already gone; wiping the pool below
+      // still removes whatever reached disk.
+    }
+  }
+
+  try {
+    const pool = await poolFor(userId);
+    pools.delete(userId);
+    await pool.wipeFiles();
+  } catch (cause) {
+    pools.delete(userId);
+    console.error('Could not remove the local notes database', cause);
+    throw new Error(STORAGE_UNAVAILABLE);
+  }
+}
+
 async function handle(request: WorkerRequest): Promise<unknown> {
+  return enqueueForUser(request.userId, () => handleRequest(request));
+}
+
+async function handleRequest(request: WorkerRequest): Promise<unknown> {
+  if (request.op === 'protocolProbe') {
+    return PROTOCOL_PROBE_RESULT;
+  }
+
+  if (request.op === 'clearUserData') {
+    await clearDatabase(request.userId);
+    return undefined;
+  }
+
   const db = await databaseFor(request.userId);
 
   switch (request.op) {
@@ -98,6 +154,8 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case 'applyServerNotes':
       applyServerNotes(db, request.notes);
       return undefined;
+    default:
+      throw new Error('Unknown local operation');
   }
 }
 

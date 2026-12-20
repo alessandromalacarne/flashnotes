@@ -11,7 +11,14 @@ export type LocalOperation =
   | { op: 'deleteGroup'; groupId: string }
   | { op: 'readAllNotes' }
   | { op: 'readSyncNote'; noteId: string }
-  | { op: 'applyServerNotes'; notes: SyncNote[] };
+  | { op: 'applyServerNotes'; notes: SyncNote[] }
+  | { op: 'clearUserData' }
+  | { op: 'protocolProbe' };
+
+// Answered only by workers that understand the current protocol. A legacy
+// worker never produces this result, which lets clearUserData tell a real
+// wipe apart from a silent no-op in an older leader tab.
+export const PROTOCOL_PROBE_RESULT = 'flashnotes-protocol-v2';
 
 export const STORAGE_UNAVAILABLE =
   'Local storage is unavailable. This browser cannot open the local notes database.';

@@ -10,7 +10,7 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from '../local/protocol';
-import { setLocalUser } from '../local/store';
+import { clearUserData, setLocalUser } from '../local/store';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
@@ -23,10 +23,15 @@ vi.mock('../api', () => ({
 
 vi.mock('../local/store', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../local/store')>();
-  return { ...actual, setLocalUser: vi.fn(actual.setLocalUser) };
+  return {
+    ...actual,
+    setLocalUser: vi.fn(actual.setLocalUser),
+    clearUserData: vi.fn(),
+  };
 });
 
 const mockedSetLocalUser = vi.mocked(setLocalUser);
+const mockedClearUserData = vi.mocked(clearUserData);
 
 // The store leads in a single-tab test: the router fake elects it, and the
 // dedicated worker fake answers every request with an empty result.
@@ -90,6 +95,7 @@ beforeEach(() => {
   vi.mocked(signIn).mockResolvedValue(ana);
   // clearAllMocks keeps implementations from the previous test alive.
   vi.mocked(deleteAccount).mockResolvedValue(undefined);
+  mockedClearUserData.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -178,6 +184,22 @@ describe('account deletion', () => {
     expect(screen.getByRole('menu', { name: 'Account' })).toBeInTheDocument();
   });
 
+  it('keeps the menu open with an alert and does not delete the server account when wiping the local database fails', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    mockedClearUserData.mockRejectedValue(new Error('storage unavailable'));
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'delete account' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(mockedClearUserData).toHaveBeenCalledWith(ana.id);
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu', { name: 'Account' })).toBeInTheDocument();
+  });
+
   it('deletes the account and returns to the landing page signed out', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(ana);
     const user = userEvent.setup();
@@ -188,6 +210,10 @@ describe('account deletion', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
 
     await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    expect(mockedClearUserData).toHaveBeenCalledWith(ana.id);
+    expect(mockedClearUserData.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(deleteAccount).mock.invocationCallOrder[0]!,
+    );
     await vi.waitFor(() =>
       expect(mockedSetLocalUser).toHaveBeenLastCalledWith(null),
     );

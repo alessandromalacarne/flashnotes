@@ -17,7 +17,7 @@ schema, sync behavior, infrastructure or privacy notice changes.
 | Sessions (`session:<id>`, `user:<userId>:sessions`) | Redis | 3 days idle TTL, 14 days absolute TTL (`AppModule` session config) | Sign-out deletes the session; account deletion calls `deleteUserSessions`; Redis expires keys by `expireAt` |
 | Login backoff attempts (normalised email, failure count, timestamps) | API process memory (`LoginBackoffService`) | Until successful sign-in, eviction at 10,000 entries, or process restart | In-memory only; not persisted |
 | Rate-limit counters | API process memory (`@nestjs/throttler`) | Per throttler TTL window (default 60 s) | In-memory expiry |
-| Local browser notes (`web/src/local/sqlite-worker.ts`) | User device OPFS: `.flashnotes/<userId>/notes.sqlite3` | Until the user clears site data; demo database is wiped on demo sign-out | `clearDemoData` wipes demo only; **account deletion does not wipe the user's local database** |
+| Local browser notes (`web/src/local/sqlite-worker.ts`) | User device OPFS: `.flashnotes/<userId>/notes.sqlite3` | While the account exists; wiped when the account is deleted from that browser | `clearUserData` (`web/src/local/store.ts`) wipes the pool through the local worker before `DELETE /auth/account` runs; if the wipe fails, the account is not deleted |
 | Theme and language preferences | User device `localStorage` | Until the user clears browser storage | User clears site data |
 | Privacy contact messages | Gmail mailbox (Google LLC, USA) | For as long as needed to respond; no automatic deletion period is set | Operator deletes messages manually when no longer needed |
 | Infrastructure access logs (nginx / OS) | Production server | Per operator server configuration; no fixed period set by this service | Operator configures rotation/expiry on the server; not configured in this repo |
@@ -39,11 +39,6 @@ server or mailbox, record it here, then tighten the public wording to match:
 
 ## Known gaps and follow-ups
 
-- **Local OPFS database on account deletion**: `web/src/auth/AuthProvider.tsx`
-  clears only React state; it does not call `clearDatabase` for the deleted
-  account. `PRIVACY.md` discloses this accurately and instructs users to clear
-  site data. Recommended follow-up (scope C): wipe the user's local database on
-  account deletion and add a regression test.
 - **Sync tombstones**: `SyncNote.deletedAt` rows are retained until account
   deletion. For data minimisation, add a scheduled purge (for example 90 days
   after `deletedAt`), then update the public notice to state the shorter

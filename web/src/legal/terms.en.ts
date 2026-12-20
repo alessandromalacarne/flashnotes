@@ -45,7 +45,7 @@ export const termsEn: LegalDocument = {
             'Notes and other content you create are yours. You retain ownership of them.',
             'You grant us a limited, non-exclusive, royalty-free license to host, store, synchronize, transmit and display your content solely to operate the service.',
             'You represent that you have the right to use the content you submit and you are responsible for it, including any third-party personal data you may include in notes. Do not submit unlawful, offensive or malicious content or content that infringes third-party rights.',
-            'Content is subject to the Privacy Notice. The local copy in your browser remains on the device until you clear site data.',
+            'Content is subject to the Privacy Notice. The local copy in your browser remains on this device while you use the workspace; deleting your account removes the account copy from this device.',
           ],
         },
       ],

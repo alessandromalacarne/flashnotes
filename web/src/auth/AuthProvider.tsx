@@ -16,7 +16,7 @@ import {
   type User,
 } from '../api';
 import { AuthContext, type AuthState } from './auth-context';
-import { setLocalUser } from '../local/store';
+import { clearUserData, setLocalUser } from '../local/store';
 import { disableSync, enableSync, initialSync } from '../local/sync';
 
 function useCurrentUser() {
@@ -55,20 +55,29 @@ function useCurrentUser() {
 
 // The session actions behind AuthState: each one calls the API, then keeps
 // the local store's current user and the context user in step.
-function useAuthActions(setUser: Dispatch<SetStateAction<User | null>>) {
-  const signIn = useCallback(async (email: string, password: string) => {
-    const signed = await apiSignIn(email, password);
-    setLocalUser(signed.id);
-    setUser(signed);
-    return signed;
-  }, []);
+function useAuthActions(
+  user: User | null,
+  setUser: Dispatch<SetStateAction<User | null>>,
+) {
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const signed = await apiSignIn(email, password);
+      setLocalUser(signed.id);
+      setUser(signed);
+      return signed;
+    },
+    [setUser],
+  );
 
-  const signUp = useCallback(async (email: string, password: string) => {
-    const created = await apiSignUp(email, password);
-    setLocalUser(created.id);
-    setUser(created);
-    return created;
-  }, []);
+  const signUp = useCallback(
+    async (email: string, password: string) => {
+      const created = await apiSignUp(email, password);
+      setLocalUser(created.id);
+      setUser(created);
+      return created;
+    },
+    [setUser],
+  );
 
   const signOut = useCallback(async () => {
     try {
@@ -77,13 +86,19 @@ function useAuthActions(setUser: Dispatch<SetStateAction<User | null>>) {
       setLocalUser(null);
       setUser(null);
     }
-  }, []);
+  }, [setUser]);
 
+  // Wipe the local database first: if it cannot be removed, the account
+  // stays alive and the caller shows the failure instead of leaving a copy
+  // of a deleted account on the device.
   const deleteAccount = useCallback(async () => {
+    if (user) {
+      await clearUserData(user.id);
+    }
     await apiDeleteAccount();
     setLocalUser(null);
     setUser(null);
-  }, []);
+  }, [user, setUser]);
 
   return { signIn, signUp, signOut, deleteAccount };
 }
@@ -106,7 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, loading]);
 
-  const { signIn, signUp, signOut, deleteAccount } = useAuthActions(setUser);
+  const { signIn, signUp, signOut, deleteAccount } = useAuthActions(
+    user,
+    setUser,
+  );
 
   const value = useMemo<AuthState>(
     () => ({

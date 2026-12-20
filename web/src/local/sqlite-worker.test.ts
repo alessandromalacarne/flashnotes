@@ -1,17 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkerRequest, WorkerResponse } from './protocol';
+import {
+  PROTOCOL_PROBE_RESULT,
+  type WorkerRequest,
+  type WorkerResponse,
+} from './protocol';
 
-const mocks = vi.hoisted(() => ({
-  createNote: vi.fn(),
-  listNotes: vi.fn(),
-  updateNote: vi.fn(),
-  deleteNote: vi.fn(),
-  listGroups: vi.fn(),
-  deleteGroup: vi.fn(),
-  migrate: vi.fn(),
-  sqliteDatabase: vi.fn(() => ({ marker: 'database' })),
-  installOpfsSAHPoolVfs: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+  const closeDatabase = vi.fn();
+  return {
+    createNote: vi.fn(),
+    listNotes: vi.fn(),
+    updateNote: vi.fn(),
+    deleteNote: vi.fn(),
+    listGroups: vi.fn(),
+    deleteGroup: vi.fn(),
+    migrate: vi.fn(),
+    closeDatabase,
+    wipeFiles: vi.fn(),
+    sqliteDatabase: vi.fn(() => ({ marker: 'database', close: closeDatabase })),
+    installOpfsSAHPoolVfs: vi.fn(),
+  };
+});
 
 vi.mock('@sqlite.org/sqlite-wasm', () => ({
   default: vi.fn(async () => ({
@@ -51,6 +60,7 @@ beforeEach(async () => {
         // no-op
       }
     },
+    wipeFiles: mocks.wipeFiles,
   });
 
   vi.stubGlobal('postMessage', (message: WorkerResponse) => {
@@ -62,11 +72,31 @@ beforeEach(async () => {
 });
 
 async function send(request: WorkerRequest) {
+  posted.length = 0;
   onmessage({ data: request });
   await vi.waitFor(() => {
     expect(posted).toHaveLength(1);
   });
   return posted[0]!;
+}
+
+async function dispatch(request: WorkerRequest) {
+  onmessage({ data: request });
+  await vi.waitFor(() => {
+    expect(posted.some((r) => r.requestId === request.requestId)).toBe(true);
+  });
+  return posted.find((r) => r.requestId === request.requestId)!;
+}
+
+function holdWipeFiles(): () => void {
+  let release!: () => void;
+  mocks.wipeFiles.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+  );
+  return () => release();
 }
 
 describe('sqlite worker', () => {
@@ -89,7 +119,7 @@ describe('sqlite worker', () => {
       directory: '.flashnotes/user-1',
     });
     expect(mocks.createNote).toHaveBeenCalledWith(
-      { marker: 'database' },
+      { marker: 'database', close: mocks.closeDatabase },
       'buy coffee @home',
     );
   });
@@ -119,6 +149,217 @@ describe('sqlite worker', () => {
 
     expect(response).toMatchObject({ requestId: 2, ok: true });
     expect(operations[expected as keyof typeof operations]).toHaveBeenCalled();
+  });
+});
+
+describe('sqlite worker clearUserData', () => {
+  it('closes the open database and wipes its pool files', async () => {
+    mocks.createNote.mockReturnValue({ id: 'note-1' });
+    await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
+
+    const response = await send({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({ requestId: 2, ok: true, result: undefined });
+    expect(mocks.closeDatabase).toHaveBeenCalledTimes(1);
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+    expect(mocks.installOpfsSAHPoolVfs).toHaveBeenCalledWith({
+      name: 'flashnotes-user-1',
+      directory: '.flashnotes/user-1',
+    });
+  });
+
+  it('wipes pool files left by a previous session without opening a database', async () => {
+    const response = await send({
+      requestId: 3,
+      userId: 'user-9',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({ requestId: 3, ok: true, result: undefined });
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+    expect(mocks.sqliteDatabase).not.toHaveBeenCalled();
+    expect(mocks.migrate).not.toHaveBeenCalled();
+  });
+
+  it('reports a friendly error when the pool cannot be wiped', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.wipeFiles.mockRejectedValue(new Error('cannot wipe'));
+
+    const response = await send({
+      requestId: 4,
+      userId: 'user-4',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({
+      requestId: 4,
+      ok: false,
+      error:
+        'Local storage is unavailable. This browser cannot open the local notes database.',
+    });
+    logged.mockRestore();
+  });
+});
+
+describe('sqlite worker clearUserData after open failures', () => {
+  it('wipes the pool when opening the database previously failed', async () => {
+    // A previous test left wipeFiles rejecting; clearAllMocks keeps that.
+    mocks.wipeFiles.mockReset();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.installOpfsSAHPoolVfs.mockRejectedValueOnce(new Error('no OPFS'));
+    const failed = await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'listGroups',
+    });
+    expect(failed).toMatchObject({ ok: false });
+
+    const response = await send({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({ requestId: 2, ok: true, result: undefined });
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it('wipes the pool when closing the open database throws', async () => {
+    mocks.wipeFiles.mockReset();
+    mocks.createNote.mockReturnValue({ id: 'note-1' });
+    await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
+    mocks.closeDatabase.mockImplementationOnce(() => {
+      throw new Error('close failed');
+    });
+
+    const response = await send({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+
+    expect(response).toEqual({ requestId: 2, ok: true, result: undefined });
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sqlite worker protocol probe', () => {
+  it('answers the probe with the protocol result without opening a database', async () => {
+    const response = await send({
+      requestId: 5,
+      userId: 'user-1',
+      op: 'protocolProbe',
+    });
+
+    expect(response).toEqual({
+      requestId: 5,
+      ok: true,
+      result: PROTOCOL_PROBE_RESULT,
+    });
+    expect(mocks.sqliteDatabase).not.toHaveBeenCalled();
+    expect(mocks.migrate).not.toHaveBeenCalled();
+  });
+
+  it('reports an unknown operation instead of silently succeeding', async () => {
+    const response = await send({
+      requestId: 6,
+      userId: 'user-1',
+      op: 'bogusOperation',
+    } as unknown as WorkerRequest);
+
+    expect(response).toEqual({
+      requestId: 6,
+      ok: false,
+      error: 'Unknown local operation',
+    });
+  });
+});
+
+describe('sqlite worker per-user ordering', () => {
+  it('holds a same-user operation until the wipe finishes', async () => {
+    mocks.createNote.mockReturnValue({ id: 'note-1' });
+    await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
+    const release = holdWipeFiles();
+    const clearing = dispatch({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+    await vi.waitFor(() => expect(mocks.wipeFiles).toHaveBeenCalledTimes(1));
+
+    const creating = dispatch({
+      requestId: 3,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'tea @work',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mocks.createNote).toHaveBeenCalledTimes(1);
+    expect(mocks.sqliteDatabase).toHaveBeenCalledTimes(1);
+
+    release();
+    await expect(clearing).resolves.toEqual({
+      requestId: 2,
+      ok: true,
+      result: undefined,
+    });
+    await expect(creating).resolves.toMatchObject({ requestId: 3, ok: true });
+    expect(mocks.createNote).toHaveBeenCalledTimes(2);
+    expect(mocks.sqliteDatabase).toHaveBeenCalledTimes(2);
+    expect(mocks.wipeFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.sqliteDatabase.mock.invocationCallOrder[1]!,
+    );
+  });
+});
+
+describe('sqlite worker cross-user ordering', () => {
+  it('lets another user run while a wipe is still pending', async () => {
+    mocks.createNote.mockReturnValue({ id: 'note-1' });
+    await send({
+      requestId: 1,
+      userId: 'user-1',
+      op: 'createNote',
+      content: 'buy coffee @home',
+    });
+    const release = holdWipeFiles();
+    const clearing = dispatch({
+      requestId: 2,
+      userId: 'user-1',
+      op: 'clearUserData',
+    });
+    await vi.waitFor(() => expect(mocks.wipeFiles).toHaveBeenCalledTimes(1));
+
+    const creating = dispatch({
+      requestId: 3,
+      userId: 'user-2',
+      op: 'createNote',
+      content: 'tea @work',
+    });
+    await expect(creating).resolves.toMatchObject({ requestId: 3, ok: true });
+    expect(mocks.createNote).toHaveBeenCalledTimes(2);
+
+    release();
+    await expect(clearing).resolves.toMatchObject({ requestId: 2, ok: true });
   });
 });
 

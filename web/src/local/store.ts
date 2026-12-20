@@ -12,7 +12,7 @@ import {
   notifyNotesChanged,
   setNotesChangedUserIdProvider,
 } from './notes-changed';
-import { STORAGE_UNAVAILABLE } from './protocol';
+import { PROTOCOL_PROBE_RESULT, STORAGE_UNAVAILABLE } from './protocol';
 
 export type { Group, GroupWithCount, Note };
 
@@ -503,4 +503,20 @@ export async function applyServerNotes(notes: SyncNote[]): Promise<void> {
   await call({ op: 'applyServerNotes', notes });
   notifyNotesChanged();
   broadcastNotesChanged();
+}
+
+// Addressed to a user directly, like the deletion flow needs: the account's
+// local database is wiped before the store switches to the anonymous
+// workspace, so the wipe must not depend on the current user.
+export async function clearUserData(userId: string): Promise<void> {
+  const probe: unknown = await callAs<unknown>(userId, {
+    op: 'protocolProbe',
+  });
+  if (probe !== PROTOCOL_PROBE_RESULT) {
+    // A legacy leader worker answers success without wiping (its switch
+    // has no clearUserData case); refuse rather than delete the account
+    // over a local copy that is still on the device.
+    throw storageError();
+  }
+  await callAs(userId, { op: 'clearUserData' });
 }
