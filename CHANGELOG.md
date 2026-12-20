@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1](https://github.com/alessandromalacarne/flashnotes/compare/v0.9.0...v0.9.1) (2026-12-20)
+
+
+### Fixed
+
+* **web:** fail loudly when a legacy leader cannot wipe ([0779f80](https://github.com/alessandromalacarne/flashnotes/commit/0779f802f076a4680de9bca3f50cbbfa928bef2c))
+* **web:** serialize same-user ops around the local wipe ([0fa8760](https://github.com/alessandromalacarne/flashnotes/commit/0fa87605ca79621d1016fa134e94fea5f445d062))
+* **web:** wipe local database before account deletion ([20fc63d](https://github.com/alessandromalacarne/flashnotes/commit/20fc63d53a4ad41050e3ea580c1e852f8fd3592b))
+* **web:** wipe local database when an account is deleted ([c864ab8](https://github.com/alessandromalacarne/flashnotes/commit/c864ab830cdd5cf1bdc048d6de97cfdb7c5dad4d))
+
 ## [0.9.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.8.0...v0.9.0) (2026-12-14)
 
 
