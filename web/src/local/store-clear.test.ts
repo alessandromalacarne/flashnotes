@@ -103,7 +103,9 @@ describe('follower clearUserData routing', () => {
   it('relays clearUserData through the shared worker to the leader', async () => {
     FakeSharedWorker.nextIsLeader = false;
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    // Current user differs from the addressed user on purpose: routing by
+    // current user instead of the argument would send the wipe to user-2.
+    store.setLocalUser('user-2');
 
     const pending = store.clearUserData('user-1');
 
