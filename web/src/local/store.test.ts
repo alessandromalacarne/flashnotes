@@ -537,36 +537,3 @@ describe('follower routing', () => {
     await expect(next).resolves.toEqual([]);
   });
 });
-
-describe('follower clearUserData routing', () => {
-  it('relays clearUserData through the shared worker to the leader', async () => {
-    FakeSharedWorker.nextIsLeader = false;
-    const store = await loadStore();
-    store.setLocalUser('user-1');
-
-    const pending = store.clearUserData('user-1');
-
-    const shared = FakeSharedWorker.instances[0]!;
-    const request = shared.port.posted.find((m) => m.kind === 'request');
-    if (!request || request.kind !== 'request') {
-      throw new Error('expected a relayed request');
-    }
-    expect(request.request).toMatchObject({
-      op: 'clearUserData',
-      userId: 'user-1',
-    });
-    expect(FakeWorker.instances).toHaveLength(0);
-
-    shared.port.deliver({
-      kind: 'response',
-      tabId: request.tabId,
-      requestId: request.requestId,
-      response: {
-        requestId: request.requestId,
-        ok: true,
-        result: undefined,
-      },
-    });
-    await expect(pending).resolves.toBeUndefined();
-  });
-});

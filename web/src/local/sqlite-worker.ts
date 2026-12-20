@@ -14,7 +14,7 @@ import {
 } from './notes-db';
 import { applyServerNotes, readAllNotes, readSyncNote } from './sync-db';
 import type { WorkerRequest, WorkerResponse } from './protocol';
-import { STORAGE_UNAVAILABLE } from './protocol';
+import { PROTOCOL_PROBE_RESULT, STORAGE_UNAVAILABLE } from './protocol';
 
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
@@ -98,6 +98,10 @@ async function clearDatabase(userId: string): Promise<void> {
 }
 
 async function handle(request: WorkerRequest): Promise<unknown> {
+  if (request.op === 'protocolProbe') {
+    return PROTOCOL_PROBE_RESULT;
+  }
+
   if (request.op === 'clearUserData') {
     await clearDatabase(request.userId);
     return undefined;
@@ -126,6 +130,8 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case 'applyServerNotes':
       applyServerNotes(db, request.notes);
       return undefined;
+    default:
+      throw new Error('Unknown local operation');
   }
 }
 

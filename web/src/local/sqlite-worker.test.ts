@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkerRequest, WorkerResponse } from './protocol';
+import {
+  PROTOCOL_PROBE_RESULT,
+  type WorkerRequest,
+  type WorkerResponse,
+} from './protocol';
 
 const mocks = vi.hoisted(() => {
   const closeDatabase = vi.fn();
@@ -184,6 +188,38 @@ describe('sqlite worker clearUserData', () => {
         'Local storage is unavailable. This browser cannot open the local notes database.',
     });
     logged.mockRestore();
+  });
+});
+
+describe('sqlite worker protocol probe', () => {
+  it('answers the probe with the protocol result without opening a database', async () => {
+    const response = await send({
+      requestId: 5,
+      userId: 'user-1',
+      op: 'protocolProbe',
+    });
+
+    expect(response).toEqual({
+      requestId: 5,
+      ok: true,
+      result: PROTOCOL_PROBE_RESULT,
+    });
+    expect(mocks.sqliteDatabase).not.toHaveBeenCalled();
+    expect(mocks.migrate).not.toHaveBeenCalled();
+  });
+
+  it('reports an unknown operation instead of silently succeeding', async () => {
+    const response = await send({
+      requestId: 6,
+      userId: 'user-1',
+      op: 'bogusOperation',
+    } as unknown as WorkerRequest);
+
+    expect(response).toEqual({
+      requestId: 6,
+      ok: false,
+      error: 'Unknown local operation',
+    });
   });
 });
 
