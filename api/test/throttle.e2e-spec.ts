@@ -37,4 +37,15 @@ describe('auth throttling', () => {
 
     expect(blocked.headers['retry-after']).toBeDefined();
   });
+
+  it('tracks a forwarded client separately from the proxy bucket', async () => {
+    // Behind nginx the API's peer is always loopback, so without trusting the
+    // forwarded address every client shares the budget spent above and this
+    // request would answer 429 instead of reaching the credential check.
+    await request(app.getHttpServer())
+      .post('/auth/sign-in')
+      .set('X-Forwarded-For', '203.0.113.10')
+      .send({ email: 'nobody@example.com', password: 'wrong password' })
+      .expect(401);
+  });
 });
