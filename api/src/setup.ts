@@ -4,6 +4,11 @@ import { TooManyAttemptsFilter } from './auth/too-many-attempts.filter.js';
 import { SYNC_BODY_LIMIT } from './sync/sync.limits.js';
 
 export function configureApp(app: INestApplication): void {
+  // nginx proxies from loopback, so without this every client shares the
+  // loopback throttle bucket. Trusting only loopback hops lets Express use
+  // X-Forwarded-For from the local proxy while direct clients cannot spoof it.
+  app.getHttpAdapter().getInstance().set('trust proxy', 'loopback');
+
   // Body parsers run in registration order and the first one to read the
   // request wins. Scoping the larger parser to /sync keeps Nest's default
   // 100kb limit (and its smaller buffering surface) on every other route.
