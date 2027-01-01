@@ -24,17 +24,27 @@ export function setSyncStatusListener(
 
 // Pushes the whole local database (tombstones included) in bounded batches and
 // applies each merged response, so one call both uploads local changes and
-// downloads everything the other devices have. Errors propagate: callers
-// decide whether a failed sync stays silent.
-export async function initialSync(): Promise<void> {
+// downloads everything the other devices have. Errors propagate to the
+// caller and are reported through the sync status listener, so a failed
+// sync surfaces in the UI instead of failing silently. Signing out disables
+// sync, which stops the remaining batches and suppresses late reports.
+export async function initialSync(
+  isCurrent: () => boolean = () => true,
+): Promise<void> {
   const local = await readAllNotes();
 
   for (let start = 0; start < local.length; start += MAX_SYNC_NOTES_PER_PUSH) {
-    await pushAndApply(local.slice(start, start + MAX_SYNC_NOTES_PER_PUSH));
+    if (!isCurrent()) {
+      return;
+    }
+    await pushAndApply(
+      local.slice(start, start + MAX_SYNC_NOTES_PER_PUSH),
+      isCurrent,
+    );
   }
 
-  if (local.length === 0) {
-    await pushAndApply([]);
+  if (local.length === 0 && isCurrent()) {
+    await pushAndApply([], isCurrent);
   }
 }
 
@@ -65,13 +75,22 @@ async function pushChangedNote(noteId: string): Promise<void> {
   }
 }
 
-async function pushAndApply(notes: SyncNote[]): Promise<void> {
+async function pushAndApply(
+  notes: SyncNote[],
+  isCurrent: () => boolean = () => enabled,
+): Promise<void> {
   try {
     const state = await pushSync(notes);
     await applyServerNotes(state.notes);
-    statusListener?.(false);
+    if (isCurrent()) {
+      statusListener?.(false);
+    }
   } catch (cause) {
-    statusListener?.(true);
+    // An outcome that lands after sign-out must not raise (or clear) the
+    // banner for a signed-out session; the provider already cleared it.
+    if (isCurrent()) {
+      statusListener?.(true);
+    }
     throw cause;
   }
 }

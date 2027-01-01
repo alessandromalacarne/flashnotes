@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
@@ -65,19 +66,31 @@ function useCurrentUser() {
 // database file into the local one, then merges with the server. A failed
 // merge is reported through the sync status listener; the local notes are
 // never at risk.
-async function enableSyncFor(user: User): Promise<void> {
+async function enableSyncFor(
+  user: User,
+  isCurrent: () => boolean,
+): Promise<void> {
   await migrateLegacyUser(user.id).catch(() => undefined);
+  // Signing out (or switching accounts) while the migration was running
+  // supersedes this start-up: linking now would re-enable sync for a
+  // session that is already gone.
+  if (!isCurrent()) {
+    return;
+  }
   setLinkedUser(user.id);
   enableSync();
-  await initialSync().catch(() => undefined);
+  await initialSync(isCurrent).catch(() => undefined);
 }
 
 type SetUser = Dispatch<SetStateAction<User | null>>;
 
-// Signing out only stops syncing; local notes stay put.
-function stopSync(setUser: SetUser): void {
+// Signing out only stops syncing; local notes stay put. Disabling sync
+// first ensures an in-flight initial sync cannot report or push further
+// batches once its current request settles.
+function stopSync(setUser: SetUser, onSessionStopped: () => void): void {
   setLinkedUser(null);
   disableSync();
+  onSessionStopped();
   setUser(null);
 }
 
@@ -103,14 +116,14 @@ function useSignInActions(setUser: SetUser) {
   return { signIn, signUp };
 }
 
-function useAccountActions(setUser: SetUser) {
+function useAccountActions(setUser: SetUser, onSessionStopped: () => void) {
   const signOut = useCallback(async () => {
     try {
       await apiSignOut();
     } finally {
-      stopSync(setUser);
+      stopSync(setUser, onSessionStopped);
     }
-  }, [setUser]);
+  }, [setUser, onSessionStopped]);
 
   // Wipe the local database first: if it cannot be removed, the account
   // stays alive and the caller shows the failure instead of leaving a copy
@@ -118,22 +131,30 @@ function useAccountActions(setUser: SetUser) {
   const deleteAccount = useCallback(async () => {
     await clearUserData(BROWSER_DATABASE_ID);
     await apiDeleteAccount();
-    stopSync(setUser);
-  }, [setUser]);
+    stopSync(setUser, onSessionStopped);
+  }, [setUser, onSessionStopped]);
 
   return { signOut, deleteAccount };
 }
 
-function useAuthActions(setUser: SetUser) {
+function useAuthActions(setUser: SetUser, onSessionStopped: () => void) {
   return {
     ...useSignInActions(setUser),
-    ...useAccountActions(setUser),
+    ...useAccountActions(setUser, onSessionStopped),
   };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, setUser, loading } = useCurrentUser();
   const [syncFailed, setSyncFailed] = useState(false);
+  // Bumped whenever the session changes or ends, so a stale enableSyncFor
+  // continuation can tell it has been superseded and must not link, enable
+  // sync, or start the initial sync for the old session.
+  const syncGeneration = useRef(0);
+  const invalidateSync = useCallback(() => {
+    syncGeneration.current += 1;
+    setSyncFailed(false);
+  }, []);
 
   useEffect(() => {
     setSyncStatusListener(setSyncFailed);
@@ -148,13 +169,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!user) {
+      // No setState here: stopSync already cleared the failure flag when
+      // the session ended from the UI; a restored anonymous session starts
+      // with it cleared.
+      syncGeneration.current += 1;
       disableSync();
       return;
     }
-    void enableSyncFor(user);
-  }, [user, loading]);
+    const generation = syncGeneration.current + 1;
+    syncGeneration.current = generation;
+    void enableSyncFor(user, () => syncGeneration.current === generation);
+    return () => {
+      syncGeneration.current += 1;
+      disableSync();
+    };
+  }, [user, loading, invalidateSync]);
 
-  const actions = useAuthActions(setUser);
+  const actions = useAuthActions(setUser, invalidateSync);
 
   const value = useMemo<AuthState>(
     () => ({
