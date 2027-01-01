@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.9.2...v0.10.0) (2027-01-01)
+
+
+### Added
+
+* **api:** drop legacy notes API and demo account ([5c1c2bf](https://github.com/alessandromalacarne/flashnotes/commit/5c1c2bf3e07b5e81b2f509dbc2767438f1d9321f))
+* **web:** cancel sync startup when the session ends ([6b33584](https://github.com/alessandromalacarne/flashnotes/commit/6b33584e1e5fc3f18ffee3188f502b8ef9d72be6))
+* **web:** drop demo account and simplify auth flow ([2e1419f](https://github.com/alessandromalacarne/flashnotes/commit/2e1419f4d5ccaad447fe6496b8164adda1cebfaa))
+* **web:** make notes local-first with optional sync ([9dc1b15](https://github.com/alessandromalacarne/flashnotes/commit/9dc1b154bc1cbac2fd20a6066e571f7a4be80115))
+* **web:** report failed legacy migration instead of swallowing it ([b9aed9f](https://github.com/alessandromalacarne/flashnotes/commit/b9aed9f6ab59d5f6156c4a631a8add7b0725e88d))
+* **web:** unify local store on one database ([5fa6c63](https://github.com/alessandromalacarne/flashnotes/commit/5fa6c63df86181a5d8ccc7108c9899977fd49c20))
+
+
+### Fixed
+
+* **api:** trust loopback proxy when resolving client IP ([b336716](https://github.com/alessandromalacarne/flashnotes/commit/b3367166c0cf2f597506e347bead2372084e0f0e))
+* **load:** address PR [#147](https://github.com/alessandromalacarne/flashnotes/issues/147) review findings ([61af52b](https://github.com/alessandromalacarne/flashnotes/commit/61af52bef59348f5adb89d9bb3f8fa3ab3ce093f))
+* **load:** honour THINK_MAX_S in auth scenario ([edd72b1](https://github.com/alessandromalacarne/flashnotes/commit/edd72b13d409bccb92715f41404fa86451564928))
+* **load:** pick session cookie by known name ([cd91124](https://github.com/alessandromalacarne/flashnotes/commit/cd91124d2d80fc5067cb8c0323f4152416c6c3fe))
+* **web:** format LandingPage after rebase resolution ([a2ec1a7](https://github.com/alessandromalacarne/flashnotes/commit/a2ec1a70e772e98a6b767828b92d69e045512123))
+
 ## [0.9.2](https://github.com/alessandromalacarne/flashnotes/compare/v0.9.1...v0.9.2) (2026-12-29)
 
 
