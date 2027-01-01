@@ -13,6 +13,7 @@ export type LocalOperation =
   | { op: 'readSyncNote'; noteId: string }
   | { op: 'applyServerNotes'; notes: SyncNote[] }
   | { op: 'clearUserData' }
+  | { op: 'migrateLegacyUser'; legacyUserId: string }
   | { op: 'protocolProbe' };
 
 // Answered only by workers that understand the current protocol. A legacy

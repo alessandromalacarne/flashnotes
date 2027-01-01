@@ -8,9 +8,19 @@ import {
 import { MAX_SYNC_NOTES_PER_PUSH } from '@flashnotes/core';
 import type { SyncNote } from './protocol';
 
-// Sync only runs for a signed-in account: the anonymous workspace never
-// leaves the browser.
+// Sync only runs while a user is signed in: signed-out notes never leave
+// the browser.
 let enabled = false;
+
+let statusListener: ((failed: boolean) => void) | null = null;
+
+// Reports each push outcome so the shell can surface a failed sync instead
+// of letting it fail silently.
+export function setSyncStatusListener(
+  listener: ((failed: boolean) => void) | null,
+): void {
+  statusListener = listener;
+}
 
 // Pushes the whole local database (tombstones included) in bounded batches and
 // applies each merged response, so one call both uploads local changes and
@@ -56,6 +66,12 @@ async function pushChangedNote(noteId: string): Promise<void> {
 }
 
 async function pushAndApply(notes: SyncNote[]): Promise<void> {
-  const state = await pushSync(notes);
-  await applyServerNotes(state.notes);
+  try {
+    const state = await pushSync(notes);
+    await applyServerNotes(state.notes);
+    statusListener?.(false);
+  } catch (cause) {
+    statusListener?.(true);
+    throw cause;
+  }
 }
