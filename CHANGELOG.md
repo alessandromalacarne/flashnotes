@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2](https://github.com/alessandromalacarne/flashnotes/compare/v0.9.1...v0.9.2) (2026-12-29)
+
+
+### Fixed
+
+* **api:** override mysql2 with patched release ([4fda02d](https://github.com/alessandromalacarne/flashnotes/commit/4fda02d9c262fee49f46efa8ee275cc22c464262))
+
 ## [0.9.1](https://github.com/alessandromalacarne/flashnotes/compare/v0.9.0...v0.9.1) (2026-12-20)
 
 
