@@ -10,8 +10,9 @@ on a 1 GB box steals CPU/RAM from the API and invalidates the numbers.
 ## What real traffic looks like
 
 The web app talks to the API through `web/src/api.ts` only: sign-in/sign-up,
-`GET /auth/me`, and `GET`/`POST /sync`. The `/notes`·`/groups` routes are
-legacy and the client never calls them, so they are not exercised here.
+`GET /auth/me`, and `POST /sync` (whose response carries the full sync state).
+The client never calls `GET /sync`; baseline still reads it as a server-cost
+probe, not as web traffic. There are no `/notes`·`/groups` routes to exercise.
 
 - **Registered users are cheap; concurrent active users are the cost.**
   10,000 idle accounts are just Postgres rows. What saturates the box is how
