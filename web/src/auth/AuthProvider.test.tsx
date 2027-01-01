@@ -10,7 +10,11 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from '../local/protocol';
-import { clearUserData, setLinkedUser } from '../local/store';
+import {
+  clearUserData,
+  migrateLegacyUser,
+  setLinkedUser,
+} from '../local/store';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
@@ -27,11 +31,13 @@ vi.mock('../local/store', async (importOriginal) => {
     ...actual,
     setLinkedUser: vi.fn(actual.setLinkedUser),
     clearUserData: vi.fn(),
+    migrateLegacyUser: vi.fn().mockResolvedValue(undefined),
   };
 });
 
 const mockedSetLinkedUser = vi.mocked(setLinkedUser);
 const mockedClearUserData = vi.mocked(clearUserData);
+const mockedMigrateLegacyUser = vi.mocked(migrateLegacyUser);
 
 // The store leads in a single-tab test: the router fake elects it, and the
 // dedicated worker fake answers every request with an empty result.
@@ -97,6 +103,7 @@ beforeEach(() => {
   // clearAllMocks keeps implementations from the previous test alive.
   vi.mocked(deleteAccount).mockResolvedValue(undefined);
   mockedClearUserData.mockResolvedValue(undefined);
+  mockedMigrateLegacyUser.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -167,6 +174,60 @@ describe('sync wiring', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(pushSync).not.toHaveBeenCalled();
+  });
+});
+
+describe('signing out during sync startup', () => {
+  async function signOut(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'sign out' }));
+  }
+
+  it('does not start syncing when signing out during the legacy migration', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    let finishMigration!: () => void;
+    mockedMigrateLegacyUser.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishMigration = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await vi.waitFor(() =>
+      expect(mockedMigrateLegacyUser).toHaveBeenCalledWith(ana.id),
+    );
+    await signOut(user);
+    finishMigration();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(pushSync).not.toHaveBeenCalled();
+    expect(mockedSetLinkedUser).toHaveBeenLastCalledWith(null);
+  });
+
+  it('does not surface a sync failure that lands after signing out', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    let failPush!: (cause: Error) => void;
+    vi.mocked(pushSync).mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          failPush = reject;
+        }),
+    );
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await vi.waitFor(() => expect(pushSync).toHaveBeenCalledWith([]));
+    await signOut(user);
+    failPush(new Error('network down'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    await user.click(await screen.findByRole('link', { name: 'open the app' }));
+    expect(
+      await screen.findByRole('navigation', { name: 'Main' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

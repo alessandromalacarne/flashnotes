@@ -6,7 +6,13 @@ import {
   readSyncNote,
   setMutationSync,
 } from './store';
-import { disableSync, enableSync, initialSync, syncNoteChange } from './sync';
+import {
+  disableSync,
+  enableSync,
+  initialSync,
+  setSyncStatusListener,
+  syncNoteChange,
+} from './sync';
 import { MAX_SYNC_NOTES_PER_PUSH } from '@flashnotes/core';
 import type { SyncNote, SyncState } from '../api';
 
@@ -84,6 +90,40 @@ describe('initialSync', () => {
     expect(mockedPush).toHaveBeenCalledTimes(2);
     expect(mockedPush.mock.calls[0]![0]).toHaveLength(MAX_SYNC_NOTES_PER_PUSH);
     expect(mockedPush.mock.calls[1]![0]).toHaveLength(1);
+  });
+
+  it('stops between batches when the session is superseded', async () => {
+    const local = Array.from({ length: MAX_SYNC_NOTES_PER_PUSH + 1 }, (_, i) =>
+      syncNote(`note-${i}`),
+    );
+    mockedReadAllNotes.mockResolvedValue(local);
+    let current = true;
+    mockedPush.mockImplementation(async () => {
+      current = false;
+      return stateWith(local);
+    });
+
+    await initialSync(() => current);
+
+    expect(mockedPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a failure that lands after the session ended', async () => {
+    mockedReadAllNotes.mockResolvedValue([syncNote('note-1')]);
+    let current = true;
+    mockedPush.mockImplementation(async () => {
+      current = false;
+      throw new Error('Network unreachable');
+    });
+    const listener = vi.fn();
+    setSyncStatusListener(listener);
+
+    await expect(initialSync(() => current)).rejects.toThrow(
+      'Network unreachable',
+    );
+    setSyncStatusListener(null);
+
+    expect(listener).not.toHaveBeenCalledWith(true);
   });
 
   it('rethrows API failures so callers decide how to report them', async () => {
