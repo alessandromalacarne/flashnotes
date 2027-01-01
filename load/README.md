@@ -60,7 +60,7 @@ clients (no `Origin`) through, so no token juggling is needed.
 | `MAX_VUS` | `20` baseline, `5` auth | Peak virtual users |
 | `LOADTEST_PASSWORD` | `loadtest-password-1` | Password for every seeded user |
 | `P95_MS` | `2000` | p95 latency threshold per endpoint tag |
-| `THINK_MIN_S` / `THINK_MAX_S` | `2` / `5` (baseline) | Pause range between a VU's calls |
+| `THINK_MIN_S` / `THINK_MAX_S` | `2` / `5` (baseline), `0.5` / `2` (auth) | Pause range between a VU's calls |
 | `LOADTEST_ALLOW_REMOTE` | unset | Must be `1` for seed/cleanup against any non-localhost `BASE_URL` |
 
 Exit code is non-zero when a threshold fails, so runs can gate scripts/CI.

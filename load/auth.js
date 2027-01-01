@@ -11,6 +11,8 @@ import { floatEnv, intEnv, signIn, statusIs } from './lib/client.js';
 const MAX_VUS = intEnv('MAX_VUS', 5);
 const POOL = intEnv('SEED_COUNT', 20);
 const P95_MS = intEnv('P95_MS', 2000);
+const THINK_MIN = floatEnv('THINK_MIN_S', 0.5);
+const THINK_MAX = floatEnv('THINK_MAX_S', 2);
 
 export const options = {
   scenarios: {
@@ -35,5 +37,5 @@ export const options = {
 export default function () {
   const index = ((__VU * 7919 + __ITER) % POOL) + 1;
   statusIs(signIn(index), [200], 'auth sign-in');
-  sleep(floatEnv('THINK_MIN_S', 0.5) + Math.random() * 1.5);
+  sleep(THINK_MIN + Math.random() * Math.max(0, THINK_MAX - THINK_MIN));
 }
