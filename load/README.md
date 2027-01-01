@@ -67,11 +67,13 @@ Exit code is non-zero when a threshold fails, so runs can gate scripts/CI.
 
 ## Prerequisites
 
-[k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) — one static
-binary, nothing to `npm install`. Or skip installing with Docker/Podman:
+[k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) **v2.0.0** —
+pinned, because the cookie-jar behaviour the harness relies on is
+version-sensitive; v2.0.0 is the tested version. One static binary,
+nothing to `npm install`. Or skip installing with Docker/Podman:
 
 ```bash
-docker run --rm -i --network host -v "$PWD/load":/load grafana/k6 run /load/smoke.js
+docker run --rm -i --network host -v "$PWD/load":/load grafana/k6:2.0.0 run /load/smoke.js
 ```
 
 (The scripts run identically; `--network host` makes `127.0.0.1` targets
