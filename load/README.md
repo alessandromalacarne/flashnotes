@@ -136,7 +136,8 @@ Credentials above live in `/etc/flashnotes/api.env` on the VM — reuse the same
 user/password, only the database name (and Redis index) change.
 
 ```bash
-# On your machine: tunnel, then seed/smoke/baseline against the clone
+# On your machine: tunnel (foreground — run the commands below in a second
+# terminal, or add -fN), then seed/smoke/baseline against the clone
 ssh -L 3001:127.0.0.1:3001 ubuntu@<vm>
 
 export BASE_URL=http://127.0.0.1:3001 RUN_ID=vm1 SEED_COUNT=200
