@@ -139,7 +139,6 @@ function LandingFooter() {
 }
 
 export function LandingPage() {
-
   return (
     <div className="relative flex min-h-dvh flex-col">
       <div
