@@ -92,7 +92,7 @@ cd core && npm run build && cd ..
 # API with test throttle limits raised — host env wins over api/.env.
 # Raising limits is for local/clone ONLY, never a permanent prod change.
 cd api
-THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 DEMO_THROTTLE_LIMIT=100000 \
+THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 \
 REDIS_URL="redis://:redis@127.0.0.1:6379" npm run start:dev
 ```
 
@@ -123,7 +123,7 @@ DATABASE_URL="postgresql://<user>:<password>@localhost/flashnotes_loadtest" npm 
 # session cookie non-Secure so plain-HTTP k6 over the tunnel can carry it)
 cd /srv/flashnotes/current/api
 PORT=3001 NODE_ENV=development \
-THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 DEMO_THROTTLE_LIMIT=100000 \
+THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 \
 DATABASE_URL="postgresql://<user>:<password>@localhost/flashnotes_loadtest" \
 REDIS_URL="redis://:<redis-password>@127.0.0.1:6379/1" \
 nohup node dist/main > /tmp/flashnotes-loadtest-api.log 2>&1 &
