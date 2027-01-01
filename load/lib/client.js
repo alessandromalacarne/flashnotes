@@ -54,9 +54,12 @@ function request(method, path, body, endpoint, session) {
   });
 }
 
+// The auth library's session cookie is `sid`, `__Host-`-prefixed when Secure.
+const SESSION_COOKIE_NAMES = ['__Host-sid', 'sid'];
+
 export function sessionCookie(response) {
   const cookies = response.cookies || {};
-  const name = Object.keys(cookies)[0];
+  const name = SESSION_COOKIE_NAMES.find((n) => cookies[n]) || Object.keys(cookies)[0];
   return name ? { name, value: cookies[name][0].value } : null;
 }
 

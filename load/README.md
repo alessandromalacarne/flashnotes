@@ -10,8 +10,9 @@ on a 1 GB box steals CPU/RAM from the API and invalidates the numbers.
 ## What real traffic looks like
 
 The web app talks to the API through `web/src/api.ts` only: sign-in/sign-up,
-`GET /auth/me`, and `GET`/`POST /sync`. The `/notes`·`/groups` routes are
-legacy and the client never calls them, so they are not exercised here.
+`GET /auth/me`, and `POST /sync` (whose response carries the full sync state).
+The client never calls `GET /sync`; baseline still reads it as a server-cost
+probe, not as web traffic. There are no `/notes`·`/groups` routes to exercise.
 
 - **Registered users are cheap; concurrent active users are the cost.**
   10,000 idle accounts are just Postgres rows. What saturates the box is how
@@ -59,18 +60,20 @@ clients (no `Origin`) through, so no token juggling is needed.
 | `MAX_VUS` | `20` baseline, `5` auth | Peak virtual users |
 | `LOADTEST_PASSWORD` | `loadtest-password-1` | Password for every seeded user |
 | `P95_MS` | `2000` | p95 latency threshold per endpoint tag |
-| `THINK_MIN_S` / `THINK_MAX_S` | `2` / `5` (baseline) | Pause range between a VU's calls |
+| `THINK_MIN_S` / `THINK_MAX_S` | `2` / `5` (baseline), `0.5` / `2` (auth) | Pause range between a VU's calls |
 | `LOADTEST_ALLOW_REMOTE` | unset | Must be `1` for seed/cleanup against any non-localhost `BASE_URL` |
 
 Exit code is non-zero when a threshold fails, so runs can gate scripts/CI.
 
 ## Prerequisites
 
-[k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) — one static
-binary, nothing to `npm install`. Or skip installing with Docker/Podman:
+[k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) **v2.0.0** —
+pinned, because the cookie-jar behaviour the harness relies on is
+version-sensitive; v2.0.0 is the tested version. One static binary,
+nothing to `npm install`. Or skip installing with Docker/Podman:
 
 ```bash
-docker run --rm -i --network host -v "$PWD/load":/load grafana/k6 run /load/smoke.js
+docker run --rm -i --network host -v "$PWD/load":/load grafana/k6:2.0.0 run /load/smoke.js
 ```
 
 (The scripts run identically; `--network host` makes `127.0.0.1` targets
@@ -91,7 +94,7 @@ cd core && npm run build && cd ..
 # API with test throttle limits raised — host env wins over api/.env.
 # Raising limits is for local/clone ONLY, never a permanent prod change.
 cd api
-THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 DEMO_THROTTLE_LIMIT=100000 \
+THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 \
 REDIS_URL="redis://:redis@127.0.0.1:6379" npm run start:dev
 ```
 
@@ -122,7 +125,7 @@ DATABASE_URL="postgresql://<user>:<password>@localhost/flashnotes_loadtest" npm 
 # session cookie non-Secure so plain-HTTP k6 over the tunnel can carry it)
 cd /srv/flashnotes/current/api
 PORT=3001 NODE_ENV=development \
-THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 DEMO_THROTTLE_LIMIT=100000 \
+THROTTLE_LIMIT=100000 AUTH_THROTTLE_LIMIT=100000 \
 DATABASE_URL="postgresql://<user>:<password>@localhost/flashnotes_loadtest" \
 REDIS_URL="redis://:<redis-password>@127.0.0.1:6379/1" \
 nohup node dist/main > /tmp/flashnotes-loadtest-api.log 2>&1 &
@@ -133,7 +136,8 @@ Credentials above live in `/etc/flashnotes/api.env` on the VM — reuse the same
 user/password, only the database name (and Redis index) change.
 
 ```bash
-# On your machine: tunnel, then seed/smoke/baseline against the clone
+# On your machine: tunnel (foreground — run the commands below in a second
+# terminal, or add -fN), then seed/smoke/baseline against the clone
 ssh -L 3001:127.0.0.1:3001 ubuntu@<vm>
 
 export BASE_URL=http://127.0.0.1:3001 RUN_ID=vm1 SEED_COUNT=200
