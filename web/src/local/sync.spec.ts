@@ -2,16 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pushSync } from '../api';
 import {
   applyServerNotes,
+  migrateLegacyUser,
   readAllNotes,
   readSyncNote,
+  setLinkedUser,
   setMutationSync,
 } from './store';
 import {
-  disableSync,
-  enableSync,
+  createSyncSession,
+  endSyncSession,
   initialSync,
   setSyncStatusListener,
+  startSync,
   syncNoteChange,
+  type SyncSession,
 } from './sync';
 import { MAX_SYNC_NOTES_PER_PUSH } from '@flashnotes/core';
 import type { SyncNote, SyncState } from '../api';
@@ -19,8 +23,10 @@ import type { SyncNote, SyncState } from '../api';
 vi.mock('../api', () => ({ pushSync: vi.fn() }));
 vi.mock('./store', () => ({
   applyServerNotes: vi.fn(),
+  migrateLegacyUser: vi.fn().mockResolvedValue(undefined),
   readAllNotes: vi.fn(),
   readSyncNote: vi.fn(),
+  setLinkedUser: vi.fn(),
   setMutationSync: vi.fn(),
 }));
 
@@ -43,6 +49,8 @@ const mockedPush = vi.mocked(pushSync);
 const mockedReadAllNotes = vi.mocked(readAllNotes);
 const mockedReadSyncNote = vi.mocked(readSyncNote);
 const mockedApply = vi.mocked(applyServerNotes);
+const mockedMigrateLegacyUser = vi.mocked(migrateLegacyUser);
+const mockedSetLinkedUser = vi.mocked(setLinkedUser);
 const mockedSetMutationSync = vi.mocked(setMutationSync);
 
 function fireMutation(noteId: string): void {
@@ -52,7 +60,19 @@ function fireMutation(noteId: string): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  endSyncSession(null);
 });
+
+// Creates a session and runs startSync to completion, so mutation pushes
+// have an active session to fire through.
+async function activeSession(): Promise<SyncSession> {
+  const session = createSyncSession('user-1');
+  mockedReadAllNotes.mockResolvedValue([]);
+  mockedPush.mockResolvedValue(stateWith([]));
+  await startSync(session, { onMigrationFailed: vi.fn() });
+  mockedPush.mockClear();
+  return session;
+}
 
 describe('initialSync batches', () => {
   it('pushes every local note and stores the merged state', async () => {
@@ -61,7 +81,7 @@ describe('initialSync batches', () => {
     const merged = stateWith([...local, syncNote('note-3')]);
     mockedPush.mockResolvedValue(merged);
 
-    await initialSync();
+    await initialSync(createSyncSession('user-1'));
 
     expect(mockedPush).toHaveBeenCalledWith(local);
     expect(mockedApply).toHaveBeenCalledWith(merged.notes);
@@ -72,7 +92,7 @@ describe('initialSync batches', () => {
     const server = stateWith([syncNote('note-9')]);
     mockedPush.mockResolvedValue(server);
 
-    await initialSync();
+    await initialSync(createSyncSession('user-1'));
 
     expect(mockedPush).toHaveBeenCalledWith([]);
     expect(mockedApply).toHaveBeenCalledWith(server.notes);
@@ -85,7 +105,7 @@ describe('initialSync batches', () => {
     mockedReadAllNotes.mockResolvedValue(local);
     mockedPush.mockResolvedValue(stateWith(local));
 
-    await initialSync();
+    await initialSync(createSyncSession('user-1'));
 
     expect(mockedPush).toHaveBeenCalledTimes(2);
     expect(mockedPush.mock.calls[0]![0]).toHaveLength(MAX_SYNC_NOTES_PER_PUSH);
@@ -99,30 +119,29 @@ describe('initialSync session guard', () => {
       syncNote(`note-${i}`),
     );
     mockedReadAllNotes.mockResolvedValue(local);
-    let current = true;
+    const session = createSyncSession('user-1');
     mockedPush.mockImplementation(async () => {
-      current = false;
+      endSyncSession(null);
       return stateWith(local);
     });
 
-    await initialSync(() => current);
+    await initialSync(session);
 
     expect(mockedPush).toHaveBeenCalledTimes(1);
+    expect(session.isCurrent()).toBe(false);
   });
 
   it('does not report a failure that lands after the session ended', async () => {
     mockedReadAllNotes.mockResolvedValue([syncNote('note-1')]);
-    let current = true;
+    const session = createSyncSession('user-1');
     mockedPush.mockImplementation(async () => {
-      current = false;
+      endSyncSession(null);
       throw new Error('Network unreachable');
     });
     const listener = vi.fn();
     setSyncStatusListener(listener);
 
-    await expect(initialSync(() => current)).rejects.toThrow(
-      'Network unreachable',
-    );
+    await expect(initialSync(session)).rejects.toThrow('Network unreachable');
     setSyncStatusListener(null);
 
     expect(listener).not.toHaveBeenCalledWith(true);
@@ -135,7 +154,9 @@ describe('initialSync failures', () => {
     const listener = vi.fn();
     setSyncStatusListener(listener);
 
-    await expect(initialSync()).rejects.toThrow('database closed');
+    await expect(initialSync(createSyncSession('user-1'))).rejects.toThrow(
+      'database closed',
+    );
     setSyncStatusListener(null);
 
     expect(listener).toHaveBeenCalledWith(true);
@@ -145,19 +166,21 @@ describe('initialSync failures', () => {
     mockedReadAllNotes.mockResolvedValue([syncNote('note-1')]);
     mockedPush.mockRejectedValue(new Error('Network unreachable'));
 
-    await expect(initialSync()).rejects.toThrow('Network unreachable');
+    await expect(initialSync(createSyncSession('user-1'))).rejects.toThrow(
+      'Network unreachable',
+    );
   });
 });
 
 describe('mutation trigger', () => {
   it('registers itself with the local store', () => {
-    enableSync();
+    createSyncSession('user-1');
 
     expect(mockedSetMutationSync).toHaveBeenCalled();
   });
 
-  it('pushes the changed note when sync is enabled', async () => {
-    enableSync();
+  it('pushes the changed note when a session is active', async () => {
+    await activeSession();
     const changed = syncNote('note-1');
     mockedReadSyncNote.mockResolvedValue(changed);
     mockedPush.mockResolvedValue(stateWith([changed]));
@@ -166,9 +189,9 @@ describe('mutation trigger', () => {
     await vi.waitFor(() => expect(mockedPush).toHaveBeenCalledWith([changed]));
   });
 
-  it('stays silent when sync is disabled', async () => {
-    enableSync();
-    disableSync();
+  it('stays silent when no session is active', async () => {
+    await activeSession();
+    endSyncSession(null);
     mockedReadSyncNote.mockResolvedValue(syncNote('note-1'));
 
     fireMutation('note-1');
@@ -178,12 +201,60 @@ describe('mutation trigger', () => {
   });
 
   it('swallows push failures so a mutation never surfaces a sync error', async () => {
-    enableSync();
+    await activeSession();
     mockedReadSyncNote.mockResolvedValue(syncNote('note-1'));
     mockedPush.mockRejectedValue(new Error('Network unreachable'));
 
     expect(() => fireMutation('note-1')).not.toThrow();
     await vi.waitFor(() => expect(mockedPush).toHaveBeenCalled());
+  });
+});
+
+describe('sync session token', () => {
+  it('supersedes the previous session when a new one starts', () => {
+    const first = createSyncSession('user-1');
+    const second = createSyncSession('user-2');
+
+    expect(first.isCurrent()).toBe(false);
+    expect(second.isCurrent()).toBe(true);
+  });
+
+  it('ignores ending a session that is no longer current', () => {
+    const first = createSyncSession('user-1');
+    const second = createSyncSession('user-2');
+
+    endSyncSession(first);
+
+    expect(second.isCurrent()).toBe(true);
+  });
+
+  it('links the signed-in user once migration completes', async () => {
+    const session = createSyncSession('user-1');
+    mockedReadAllNotes.mockResolvedValue([]);
+    mockedPush.mockResolvedValue(stateWith([]));
+
+    await startSync(session, { onMigrationFailed: vi.fn() });
+
+    expect(mockedMigrateLegacyUser).toHaveBeenCalledWith('user-1');
+    expect(mockedSetLinkedUser).toHaveBeenCalledWith('user-1');
+  });
+
+  it('does not link the user when the session ends during migration', async () => {
+    let finishMigration!: () => void;
+    mockedMigrateLegacyUser.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishMigration = resolve;
+        }),
+    );
+    const session = createSyncSession('user-1');
+    const started = startSync(session, { onMigrationFailed: vi.fn() });
+
+    endSyncSession(null);
+    finishMigration();
+    await started;
+
+    expect(mockedSetLinkedUser).not.toHaveBeenCalledWith('user-1');
   });
 });
 
