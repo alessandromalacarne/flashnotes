@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1](https://github.com/alessandromalacarne/flashnotes/compare/v0.10.0...v0.10.1) (2027-01-01)
+
+
+### Changed
+
+* **web:** let sync own the sync session token ([6310d97](https://github.com/alessandromalacarne/flashnotes/commit/6310d97c84a0c0ed09f95c8b2e83808b2fc636b7))
+* **web:** let sync own the sync session token ([2dea36c](https://github.com/alessandromalacarne/flashnotes/commit/2dea36ca05d074c301efa9d8b93a08c8e0d9c586))
+
 ## [0.10.0](https://github.com/alessandromalacarne/flashnotes/compare/v0.9.2...v0.10.0) (2027-01-01)
 
 
