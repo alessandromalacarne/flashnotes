@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('initialSync', () => {
+describe('initialSync batches', () => {
   it('pushes every local note and stores the merged state', async () => {
     const local = [syncNote('note-1'), syncNote('note-2')];
     mockedReadAllNotes.mockResolvedValue(local);
@@ -91,7 +91,9 @@ describe('initialSync', () => {
     expect(mockedPush.mock.calls[0]![0]).toHaveLength(MAX_SYNC_NOTES_PER_PUSH);
     expect(mockedPush.mock.calls[1]![0]).toHaveLength(1);
   });
+});
 
+describe('initialSync session guard', () => {
   it('stops between batches when the session is superseded', async () => {
     const local = Array.from({ length: MAX_SYNC_NOTES_PER_PUSH + 1 }, (_, i) =>
       syncNote(`note-${i}`),
@@ -125,7 +127,9 @@ describe('initialSync', () => {
 
     expect(listener).not.toHaveBeenCalledWith(true);
   });
+});
 
+describe('initialSync failures', () => {
   it('reports a failure to read local notes and rethrows it', async () => {
     mockedReadAllNotes.mockRejectedValue(new Error('database closed'));
     const listener = vi.fn();
