@@ -123,6 +123,7 @@ Feature modules under `api/src/<feature>/`, each with `*.module.ts`, `*.controll
 - Conventional commits with a scope: `feat(api):`, `feat(web):`, `feat(core):`, `test(api):`, `docs:`, `chore:`. Work on a feature branch and open a PR; CI runs on pushes to `master` and on PRs.
 - Releases are automated by release-please on `master`: it opens a release PR from the conventional commits, and merging it writes `CHANGELOG.md`, tags `vX.Y.Z` and publishes the GitHub release. `CHANGELOG.md` and the version in the root `package.json`, `api/package.json`, `core/package.json` and `web/package.json` are generated — edit them only through the release PR.
 - TypeScript strict mode; avoid `any` and non-null assertions where a narrow type works — strict mode catches null/undefined errors at compile time.
+- **Don't reach for `undefined` by default.** `undefined` only makes semantic sense for data with no definition, shape, or known meaning — or imposed by an external library. Inside this codebase, if we know what a value is, it shouldn't be `undefined`; model it explicitly instead.
 - Comments only where the reasoning is non-obvious (see `notes.service.ts`, `core/src/group-parser.ts`) — code should be self-documenting.
 - `WALKTHROUGH.md` is gitignored and intentionally untracked; it is a local living document, not part of the diff.
 - On NixOS, run Prisma commands inside `nix develop` — the devShell exports `PRISMA_SCHEMA_ENGINE_BINARY` because Prisma cannot download engines there.
