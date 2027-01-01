@@ -25,6 +25,11 @@ describe('landing page', () => {
       within(accountNav).getByRole('link', { name: /sign in/i }),
     ).toHaveAttribute('href', '/login');
     expect(
+      within(screen.getByRole('main')).getByRole('link', {
+        name: /open the app/i,
+      }),
+    ).toHaveAttribute('href', '/app');
+    expect(
       within(screen.getByRole('main')).getByRole('link', { name: /sign in/i }),
     ).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute(

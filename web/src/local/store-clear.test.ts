@@ -103,9 +103,9 @@ describe('follower clearUserData routing', () => {
   it('relays clearUserData through the shared worker to the leader', async () => {
     FakeSharedWorker.nextIsLeader = false;
     const store = await loadStore();
-    // Current user differs from the addressed user on purpose: routing by
-    // current user instead of the argument would send the wipe to user-2.
-    store.setLocalUser('user-2');
+    // Linked user differs from the addressed user on purpose: routing by
+    // the linked user instead of the argument would send the wipe to user-2.
+    store.setLinkedUser('user-2');
 
     const pending = store.clearUserData('user-1');
 
@@ -138,7 +138,7 @@ describe('clearUserData with a legacy leader', () => {
     async (legacyResult) => {
       FakeSharedWorker.nextIsLeader = false;
       const store = await loadStore();
-      store.setLocalUser('user-1');
+      store.setLinkedUser('user-1');
 
       const pending = store.clearUserData('user-1');
 
@@ -163,7 +163,7 @@ describe('clearUserData with a legacy worker', () => {
     'rejects when the dedicated worker answers the probe with %s without wiping',
     async (legacyResult) => {
       const store = await loadStore();
-      store.setLocalUser('user-1');
+      store.setLinkedUser('user-1');
 
       const pending = store.clearUserData('user-1');
 
