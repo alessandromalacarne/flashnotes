@@ -15,6 +15,10 @@ export const ptBR = {
     writeNote: 'escrever uma nota',
     openApp: 'abrir o app',
   },
+  sync: {
+    failed:
+      'Não foi possível sincronizar as notas. Elas estão salvas neste dispositivo e a tentativa se repetirá na próxima alteração.',
+  },
   auth: {
     email: 'Email',
     password: 'Senha',

@@ -16,8 +16,18 @@ import {
   type User,
 } from '../api';
 import { AuthContext, type AuthState } from './auth-context';
-import { clearUserData, setLocalUser } from '../local/store';
-import { disableSync, enableSync, initialSync } from '../local/sync';
+import {
+  BROWSER_DATABASE_ID,
+  clearUserData,
+  migrateLegacyUser,
+  setLinkedUser,
+} from '../local/store';
+import {
+  disableSync,
+  enableSync,
+  initialSync,
+  setSyncStatusListener,
+} from '../local/sync';
 
 function useCurrentUser() {
   const [user, setUser] = useState<User | null>(null);
@@ -30,13 +40,11 @@ function useCurrentUser() {
       .then((current) => {
         if (active) {
           setUser(current);
-          setLocalUser(current?.id ?? null);
         }
       })
       .catch(() => {
         if (active) {
           setUser(null);
-          setLocalUser(null);
         }
       })
       .finally(() => {
@@ -53,16 +61,30 @@ function useCurrentUser() {
   return { user, setUser, loading };
 }
 
-// The session actions behind AuthState: each one calls the API, then keeps
-// the local store's current user and the context user in step.
-function useAuthActions(
-  user: User | null,
-  setUser: Dispatch<SetStateAction<User | null>>,
-) {
+// Starts syncing for a signed-in user: upgrades any legacy per-account
+// database file into the local one, then merges with the server. A failed
+// merge is reported through the sync status listener; the local notes are
+// never at risk.
+async function enableSyncFor(user: User): Promise<void> {
+  await migrateLegacyUser(user.id).catch(() => undefined);
+  setLinkedUser(user.id);
+  enableSync();
+  await initialSync().catch(() => undefined);
+}
+
+type SetUser = Dispatch<SetStateAction<User | null>>;
+
+// Signing out only stops syncing; local notes stay put.
+function stopSync(setUser: SetUser): void {
+  setLinkedUser(null);
+  disableSync();
+  setUser(null);
+}
+
+function useSignInActions(setUser: SetUser) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       const signed = await apiSignIn(email, password);
-      setLocalUser(signed.id);
       setUser(signed);
       return signed;
     },
@@ -72,19 +94,21 @@ function useAuthActions(
   const signUp = useCallback(
     async (email: string, password: string) => {
       const created = await apiSignUp(email, password);
-      setLocalUser(created.id);
       setUser(created);
       return created;
     },
     [setUser],
   );
 
+  return { signIn, signUp };
+}
+
+function useAccountActions(setUser: SetUser) {
   const signOut = useCallback(async () => {
     try {
       await apiSignOut();
     } finally {
-      setLocalUser(null);
-      setUser(null);
+      stopSync(setUser);
     }
   }, [setUser]);
 
@@ -92,50 +116,54 @@ function useAuthActions(
   // stays alive and the caller shows the failure instead of leaving a copy
   // of a deleted account on the device.
   const deleteAccount = useCallback(async () => {
-    if (user) {
-      await clearUserData(user.id);
-    }
+    await clearUserData(BROWSER_DATABASE_ID);
     await apiDeleteAccount();
-    setLocalUser(null);
-    setUser(null);
-  }, [user, setUser]);
+    stopSync(setUser);
+  }, [setUser]);
 
-  return { signIn, signUp, signOut, deleteAccount };
+  return { signOut, deleteAccount };
+}
+
+function useAuthActions(setUser: SetUser) {
+  return {
+    ...useSignInActions(setUser),
+    ...useAccountActions(setUser),
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, setUser, loading } = useCurrentUser();
+  const [syncFailed, setSyncFailed] = useState(false);
 
-  // Sync only for a signed-in account: the anonymous workspace never leaves
-  // the browser. A failed initial sync stays silent; the next mutation or
-  // reload retries.
+  useEffect(() => {
+    setSyncStatusListener(setSyncFailed);
+    return () => setSyncStatusListener(null);
+  }, []);
+
+  // One person per browser profile: a restored or fresh session syncs to
+  // its account, and signing in as a different account simply re-links the
+  // same local notes to it.
   useEffect(() => {
     if (loading) {
       return;
     }
-    if (user) {
-      enableSync();
-      initialSync().catch(() => undefined);
-    } else {
+    if (!user) {
       disableSync();
+      return;
     }
+    void enableSyncFor(user);
   }, [user, loading]);
 
-  const { signIn, signUp, signOut, deleteAccount } = useAuthActions(
-    user,
-    setUser,
-  );
+  const actions = useAuthActions(setUser);
 
   const value = useMemo<AuthState>(
     () => ({
       user,
       loading,
-      signIn,
-      signUp,
-      signOut,
-      deleteAccount,
+      syncFailed,
+      ...actions,
     }),
-    [user, loading, signIn, signUp, signOut, deleteAccount],
+    [user, loading, syncFailed, actions],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

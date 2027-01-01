@@ -1,11 +1,9 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useOptionalAuth } from '../auth/auth-context';
 import { Brand } from '../components/Brand';
 import { Composer } from '../components/Composer';
 import { LegalLinks } from '../components/LegalLinks';
-import { OpenAppLink } from '../components/OpenAppLink';
 import { createNote } from '../local/store';
 
 const primaryLinkClass =
@@ -60,7 +58,7 @@ function LocalComposer() {
   );
 }
 
-function Hero({ appEntry }: { appEntry?: ReactNode }) {
+function Hero() {
   const { t } = useTranslation();
 
   return (
@@ -81,13 +79,15 @@ function Hero({ appEntry }: { appEntry?: ReactNode }) {
       </p>
 
       <div className="mt-9 flex flex-wrap items-center gap-3">
-        <Link to="/signup" className={primaryLinkClass}>
+        <Link to="/app" className={primaryLinkClass}>
+          {t('action.openApp')}
+        </Link>
+        <Link to="/signup" className={ghostLinkClass}>
           {t('action.createAccount')}
         </Link>
         <Link to="/login" className={ghostLinkClass}>
           {t('nav.signIn')}
         </Link>
-        {appEntry}
       </div>
 
       <p className="mt-4 text-sm text-ink-faint">{t('landing.noFolders')}</p>
@@ -139,8 +139,6 @@ function LandingFooter() {
 }
 
 export function LandingPage() {
-  const auth = useOptionalAuth();
-  const canOpenApp = auth !== null && !auth.loading && auth.user === null;
 
   return (
     <div className="relative flex min-h-dvh flex-col">
@@ -155,7 +153,7 @@ export function LandingPage() {
         <LocalComposer />
 
         <section className="mt-20">
-          <Hero appEntry={canOpenApp ? <OpenAppLink to="/app" /> : null} />
+          <Hero />
         </section>
 
         <FeatureGrid />

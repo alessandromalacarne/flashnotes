@@ -26,6 +26,21 @@ function useAccountActions() {
   return { signOutAndLeave, deleteAndLeave };
 }
 
+// Surfaced when a sync push fails; cleared by the next successful push.
+function SyncFailedBanner() {
+  const { t } = useTranslation();
+  const { syncFailed } = useAuth();
+
+  return syncFailed ? (
+    <p
+      role="alert"
+      className="mb-2 shrink-0 rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger"
+    >
+      {t('sync.failed')}
+    </p>
+  ) : null;
+}
+
 export function AppShell() {
   const { user } = useAuth();
   const { signOutAndLeave, deleteAndLeave } = useAccountActions();
@@ -68,6 +83,8 @@ export function AppShell() {
           </Link>
         )}
       </nav>
+
+      <SyncFailedBanner />
 
       <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />

@@ -16,7 +16,7 @@ import { PROTOCOL_PROBE_RESULT, STORAGE_UNAVAILABLE } from './protocol';
 
 export type { Group, GroupWithCount, Note };
 
-const BROWSER_DATABASE_ID = 'browser-local';
+export const BROWSER_DATABASE_ID = 'browser-local';
 
 // The SAH pool can only live in a dedicated worker (SyncAccessHandles do
 // not exist in SharedWorkerGlobalScope), and it exclusively locks its files,
