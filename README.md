@@ -74,6 +74,25 @@ Group parsing is the same in the API and the web app — it lives in `@flashnote
 | `buy coffee @home now`      | (rejected)      | —             |
 | `buy coffee #home`          | (rejected)      | —             |
 
+## Performance
+
+Measured with the k6 harness in [load/](load/README.md) (`baseline.js`, ramp to
+60 VUs over 6m30s) against the API on the hosted VM shape: an Oracle Cloud
+`VM.Standard.E2.1.Micro` with 1 GB RAM (plus 2 GB of swap), running the API,
+PostgreSQL, Redis and nginx on one box.
+
+| MAX_VUs | p95 sync-read | p95 sync-push | p95 sign-in | Error % | Throughput      |
+| ------- | ------------- | ------------- | ----------- | ------- | --------------- |
+| 60      | 75.65 ms      | 138.01 ms     | 1.98 s      | 0%      | 11.98 req/s     |
+
+All thresholds passed: 4,760 requests, 0 failures, 2,350 iterations. RAM was
+not the wall — the API process peaked at 18% of RAM. CPU was: the process
+briefly hit 101% (one full core) as the VUs signed in around 58 VUs, then
+settled to ~18% in steady state. Sign-in is the expensive route (one scrypt
+derivation per login), and at 1.98 s its p95 sits just under the 2 s budget,
+while sync itself stays under 140 ms at p95. A VU syncing every few seconds
+is heavier than a real person, so 60 VUs read as 60 very active users.
+
 ## Legal
 
 The hosted service's public documents are available at
