@@ -64,13 +64,27 @@ function useCurrentUser() {
 
 // Starts syncing for a signed-in user: upgrades any legacy per-account
 // database file into the local one, then merges with the server. A failed
-// merge is reported through the sync status listener; the local notes are
-// never at risk.
+// migration is logged with its cause and surfaced through
+// setMigrationFailed — never swallowed: the shell shows it, and because
+// the legacy pool is wiped only after a successful merge, the next
+// sign-in retries it. Syncing the main database still proceeds, so a
+// broken legacy pool does not block the notes already in the local store.
 async function enableSyncFor(
   user: User,
   isCurrent: () => boolean,
+  setMigrationFailed: (failed: boolean) => void,
 ): Promise<void> {
-  await migrateLegacyUser(user.id).catch(() => undefined);
+  try {
+    await migrateLegacyUser(user.id);
+    if (isCurrent()) {
+      setMigrationFailed(false);
+    }
+  } catch (cause) {
+    console.error('Could not migrate the legacy local database', cause);
+    if (isCurrent()) {
+      setMigrationFailed(true);
+    }
+  }
   // Signing out (or switching accounts) while the migration was running
   // supersedes this start-up: linking now would re-enable sync for a
   // session that is already gone.
@@ -79,7 +93,13 @@ async function enableSyncFor(
   }
   setLinkedUser(user.id);
   enableSync();
-  await initialSync(isCurrent).catch(() => undefined);
+  try {
+    await initialSync(isCurrent);
+  } catch (cause) {
+    // Read and push failures are already reported through the sync status
+    // listener; log the cause so the failure is diagnosable, then stop.
+    console.error('Initial sync failed', cause);
+  }
 }
 
 type SetUser = Dispatch<SetStateAction<User | null>>;
@@ -147,6 +167,7 @@ function useAuthActions(setUser: SetUser, onSessionStopped: () => void) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, setUser, loading } = useCurrentUser();
   const [syncFailed, setSyncFailed] = useState(false);
+  const [migrationFailed, setMigrationFailed] = useState(false);
   // Bumped whenever the session changes or ends, so a stale enableSyncFor
   // continuation can tell it has been superseded and must not link, enable
   // sync, or start the initial sync for the old session.
@@ -154,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const invalidateSync = useCallback(() => {
     syncGeneration.current += 1;
     setSyncFailed(false);
+    setMigrationFailed(false);
   }, []);
 
   useEffect(() => {
@@ -178,7 +200,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const generation = syncGeneration.current + 1;
     syncGeneration.current = generation;
-    void enableSyncFor(user, () => syncGeneration.current === generation);
+    void enableSyncFor(
+      user,
+      () => syncGeneration.current === generation,
+      setMigrationFailed,
+    );
     return () => {
       syncGeneration.current += 1;
       disableSync();
@@ -192,9 +218,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       syncFailed,
+      migrationFailed,
       ...actions,
     }),
-    [user, loading, syncFailed, actions],
+    [user, loading, syncFailed, migrationFailed, actions],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

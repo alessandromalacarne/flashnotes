@@ -31,7 +31,15 @@ export function setSyncStatusListener(
 export async function initialSync(
   isCurrent: () => boolean = () => true,
 ): Promise<void> {
-  const local = await readAllNotes();
+  let local: SyncNote[];
+  try {
+    local = await readAllNotes();
+  } catch (cause) {
+    if (isCurrent()) {
+      statusListener?.(true);
+    }
+    throw cause;
+  }
 
   for (let start = 0; start < local.length; start += MAX_SYNC_NOTES_PER_PUSH) {
     if (!isCurrent()) {

@@ -29,14 +29,15 @@ function useAccountActions() {
 // Surfaced when a sync push fails; cleared by the next successful push.
 function SyncFailedBanner() {
   const { t } = useTranslation();
-  const { user, syncFailed } = useAuth();
+  const { user, syncFailed, migrationFailed } = useAuth();
+  const failed = migrationFailed || syncFailed;
 
-  return user && syncFailed ? (
+  return user && failed ? (
     <p
       role="alert"
       className="mb-2 shrink-0 rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger"
     >
-      {t('sync.failed')}
+      {t(migrationFailed ? 'sync.migrationFailed' : 'sync.failed')}
     </p>
   ) : null;
 }

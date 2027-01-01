@@ -5,6 +5,7 @@ export interface AuthState {
   user: User | null;
   loading: boolean;
   syncFailed: boolean;
+  migrationFailed: boolean;
   signIn(email: string, password: string): Promise<User>;
   signUp(email: string, password: string): Promise<User>;
   signOut(): Promise<void>;
