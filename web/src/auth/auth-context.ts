@@ -4,6 +4,8 @@ import type { User } from '../api';
 export interface AuthState {
   user: User | null;
   loading: boolean;
+  syncFailed: boolean;
+  migrationFailed: boolean;
   signIn(email: string, password: string): Promise<User>;
   signUp(email: string, password: string): Promise<User>;
   signOut(): Promise<void>;
@@ -21,7 +23,7 @@ export function useAuth(): AuthState {
 }
 
 // For pages that also render outside the provider, such as the landing page in
-// isolation tests; the anonymous entry simply stays hidden without a session.
+// isolation tests; the account entry simply stays hidden without a session.
 export function useOptionalAuth(): AuthState | null {
   return useContext(AuthContext);
 }

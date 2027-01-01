@@ -11,6 +11,7 @@ vi.mock('./api', () => ({
   signIn: vi.fn(),
   signOut: vi.fn(),
   signUp: vi.fn(),
+  pushSync: vi.fn().mockResolvedValue({ revision: 0, notes: [] }),
 }));
 
 vi.mock('./local/store', () => ({
@@ -20,8 +21,14 @@ vi.mock('./local/store', () => ({
   deleteGroup: vi.fn(),
   listNotes: vi.fn(),
   listGroups: vi.fn(),
-  setLocalUser: vi.fn(),
+  setLinkedUser: vi.fn(),
   subscribeNotesChanged: vi.fn(() => () => undefined),
+  migrateLegacyUser: vi.fn().mockResolvedValue(undefined),
+  readAllNotes: vi.fn().mockResolvedValue([]),
+  readSyncNote: vi.fn().mockResolvedValue(null),
+  applyServerNotes: vi.fn().mockResolvedValue(undefined),
+  clearUserData: vi.fn().mockResolvedValue(undefined),
+  BROWSER_DATABASE_ID: 'browser-local',
   updateNote: vi.fn(),
 }));
 

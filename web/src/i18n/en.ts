@@ -15,6 +15,12 @@ export const en = {
     writeNote: 'write a note',
     openApp: 'open the app',
   },
+  sync: {
+    failed:
+      "Couldn't sync notes. They are saved on this device and will retry on the next change.",
+    migrationFailed:
+      "Couldn't load your notes from the previous version. They are still saved on this device and we'll try again the next time you sign in.",
+  },
   auth: {
     email: 'Email',
     password: 'Password',

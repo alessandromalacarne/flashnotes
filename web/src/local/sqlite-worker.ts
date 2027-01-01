@@ -21,6 +21,10 @@ const scope = self as unknown as {
   postMessage(message: WorkerResponse): void;
 };
 
+// The one local database every operation targets; also the legacy anonymous
+// pool's id, so anonymous notes need no migration.
+const BROWSER_DATABASE_ID = 'browser-local';
+
 let sqlite: Promise<Sqlite3Static> | null = null;
 const databases = new Map<string, Promise<LocalDatabase>>();
 const pools = new Map<string, Promise<SAHPoolUtil>>();
@@ -117,6 +121,37 @@ async function clearDatabase(userId: string): Promise<void> {
   }
 }
 
+// A legacy per-account pool exists only if its directory was ever created;
+// opening a missing one would fabricate an empty database just to wipe it.
+async function poolExists(userId: string): Promise<boolean> {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const pools = await root.getDirectoryHandle('.flashnotes');
+    await pools.getDirectoryHandle(segment(userId));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Pre-refactor builds kept one database file per account. Merge the signing
+// in account's file into the single local database (last-write-wins, the
+// same rule sync applies), then wipe the legacy pool so it runs once.
+async function migrateLegacyUser(legacyUserId: string): Promise<void> {
+  if (legacyUserId === BROWSER_DATABASE_ID) {
+    return;
+  }
+  if (!(await poolExists(legacyUserId))) {
+    return;
+  }
+
+  const legacy = await databaseFor(legacyUserId);
+  const notes = readAllNotes(legacy);
+  const main = await databaseFor(BROWSER_DATABASE_ID);
+  applyServerNotes(main, notes);
+  await clearDatabase(legacyUserId);
+}
+
 async function handle(request: WorkerRequest): Promise<unknown> {
   return enqueueForUser(request.userId, () => handleRequest(request));
 }
@@ -128,6 +163,11 @@ async function handleRequest(request: WorkerRequest): Promise<unknown> {
 
   if (request.op === 'clearUserData') {
     await clearDatabase(request.userId);
+    return undefined;
+  }
+
+  if (request.op === 'migrateLegacyUser') {
+    await migrateLegacyUser(request.legacyUserId);
     return undefined;
   }
 

@@ -8,6 +8,8 @@ import {
 const mocks = vi.hoisted(() => {
   const closeDatabase = vi.fn();
   return {
+    readAllNotes: vi.fn(),
+    applyServerNotes: vi.fn(),
     createNote: vi.fn(),
     listNotes: vi.fn(),
     updateNote: vi.fn(),
@@ -46,6 +48,12 @@ vi.mock('./notes-db', () => ({
   deleteNote: mocks.deleteNote,
   listGroups: mocks.listGroups,
   deleteGroup: mocks.deleteGroup,
+}));
+
+vi.mock('./sync-db', () => ({
+  readAllNotes: mocks.readAllNotes,
+  applyServerNotes: mocks.applyServerNotes,
+  readSyncNote: vi.fn(),
 }));
 
 const posted: WorkerResponse[] = [];
@@ -360,6 +368,53 @@ describe('sqlite worker cross-user ordering', () => {
 
     release();
     await expect(clearing).resolves.toMatchObject({ requestId: 2, ok: true });
+  });
+});
+
+describe('sqlite worker maintenance ops', () => {
+  it('is a no-op migration when no legacy pool exists', async () => {
+    const response = await send({
+      requestId: 7,
+      userId: 'browser-local',
+      op: 'migrateLegacyUser',
+      legacyUserId: 'user-9',
+    });
+
+    expect(response).toMatchObject({ requestId: 7, ok: true });
+    expect(mocks.applyServerNotes).not.toHaveBeenCalled();
+  });
+
+  it('merges a legacy pool into the local database and wipes it', async () => {
+    // Ordering tests above leave wipeFiles pending forever; clearAllMocks
+    // keeps that implementation, so reset it before relying on the wipe.
+    mocks.wipeFiles.mockReset();
+    const notes = [{ id: 'note-1', content: 'buy coffee' }];
+    mocks.readAllNotes.mockReturnValue(notes);
+    vi.stubGlobal('navigator', {
+      ...window.navigator,
+      storage: {
+        getDirectory: async () => ({
+          getDirectoryHandle: async () => ({
+            getDirectoryHandle: async () => ({}),
+          }),
+        }),
+      },
+    });
+
+    const response = await send({
+      requestId: 8,
+      userId: 'browser-local',
+      op: 'migrateLegacyUser',
+      legacyUserId: 'user-9',
+    });
+
+    expect(response).toMatchObject({ requestId: 8, ok: true });
+    expect(mocks.applyServerNotes).toHaveBeenCalledWith(
+      expect.objectContaining({ marker: 'database' }),
+      notes,
+    );
+    expect(mocks.wipeFiles).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });
 

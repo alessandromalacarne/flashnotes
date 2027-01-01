@@ -10,7 +10,11 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from '../local/protocol';
-import { clearUserData, setLocalUser } from '../local/store';
+import {
+  clearUserData,
+  migrateLegacyUser,
+  setLinkedUser,
+} from '../local/store';
 
 vi.mock('../api', () => ({
   getCurrentUser: vi.fn(),
@@ -25,13 +29,15 @@ vi.mock('../local/store', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../local/store')>();
   return {
     ...actual,
-    setLocalUser: vi.fn(actual.setLocalUser),
+    setLinkedUser: vi.fn(actual.setLinkedUser),
     clearUserData: vi.fn(),
+    migrateLegacyUser: vi.fn().mockResolvedValue(undefined),
   };
 });
 
-const mockedSetLocalUser = vi.mocked(setLocalUser);
+const mockedSetLinkedUser = vi.mocked(setLinkedUser);
 const mockedClearUserData = vi.mocked(clearUserData);
+const mockedMigrateLegacyUser = vi.mocked(migrateLegacyUser);
 
 // The store leads in a single-tab test: the router fake elects it, and the
 // dedicated worker fake answers every request with an empty result.
@@ -92,18 +98,20 @@ beforeEach(() => {
   vi.stubGlobal('Worker', FakeWorker);
   vi.stubGlobal('SharedWorker', FakeSharedWorker);
   vi.mocked(getCurrentUser).mockResolvedValue(null);
+  vi.mocked(pushSync).mockResolvedValue({ revision: 0, notes: [] });
   vi.mocked(signIn).mockResolvedValue(ana);
   // clearAllMocks keeps implementations from the previous test alive.
   vi.mocked(deleteAccount).mockResolvedValue(undefined);
   mockedClearUserData.mockResolvedValue(undefined);
+  mockedMigrateLegacyUser.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('auth restoration for the local store', () => {
-  it('forwards guest notes to the browser database and account notes to the user database', async () => {
+describe('one local database with or without an account', () => {
+  it('keeps guest and signed-in notes in the same browser database', async () => {
     const user = userEvent.setup();
     renderApp('/');
 
@@ -139,18 +147,19 @@ describe('auth restoration for the local store', () => {
 
     expect(await screen.findByText('note saved')).toBeInTheDocument();
     expect(
-      worker.posted.find(
-        (request) => request.op === 'createNote' && request.userId === 'user-1',
-      ),
+      worker.posted.filter((request) => request.op === 'createNote'),
+    ).toHaveLength(2);
+    expect(
+      worker.posted.findLast((request) => request.op === 'createNote'),
     ).toMatchObject({
       op: 'createNote',
-      userId: 'user-1',
+      userId: 'browser-local',
     });
   });
 });
 
 describe('sync wiring', () => {
-  it('runs the initial sync after restoring a signed-in session', async () => {
+  it('runs the initial sync after restoring a session', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(ana);
     vi.mocked(pushSync).mockResolvedValue({ revision: 0, notes: [] });
 
@@ -165,6 +174,94 @@ describe('sync wiring', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(pushSync).not.toHaveBeenCalled();
+  });
+});
+
+describe('signing out during sync startup', () => {
+  async function signOut(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Account' }));
+    await user.click(screen.getByRole('menuitem', { name: 'sign out' }));
+  }
+
+  it('does not start syncing when signing out during the legacy migration', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    let finishMigration!: () => void;
+    mockedMigrateLegacyUser.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishMigration = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await vi.waitFor(() =>
+      expect(mockedMigrateLegacyUser).toHaveBeenCalledWith(ana.id),
+    );
+    await signOut(user);
+    finishMigration();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(pushSync).not.toHaveBeenCalled();
+    expect(mockedSetLinkedUser).toHaveBeenLastCalledWith(null);
+  });
+
+  it('does not surface a sync failure that lands after signing out', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    let failPush!: (cause: Error) => void;
+    vi.mocked(pushSync).mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          failPush = reject;
+        }),
+    );
+    const user = userEvent.setup();
+    renderApp('/app');
+
+    await vi.waitFor(() => expect(pushSync).toHaveBeenCalledWith([]));
+    await signOut(user);
+    failPush(new Error('network down'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    await user.click(await screen.findByRole('link', { name: 'open the app' }));
+    expect(
+      await screen.findByRole('navigation', { name: 'Main' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('legacy migration failure reporting', () => {
+  it('surfaces a failed legacy migration instead of swallowing it', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    mockedMigrateLegacyUser.mockRejectedValue(new Error('OPFS unavailable'));
+    const logged = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    renderApp('/app');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /previous version/i,
+    );
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining('legacy'),
+      expect.any(Error),
+    );
+    logged.mockRestore();
+    // Syncing the main database still proceeds after the failed migration.
+    await vi.waitFor(() => expect(pushSync).toHaveBeenCalledWith([]));
+  });
+});
+
+describe('sync failure reporting', () => {
+  it('surfaces a failed sync instead of staying silent', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    vi.mocked(pushSync).mockRejectedValue(new Error('network down'));
+    renderApp('/app');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /couldn.t sync notes/i,
+    );
   });
 });
 
@@ -195,7 +292,7 @@ describe('account deletion', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(mockedClearUserData).toHaveBeenCalledWith(ana.id);
+    expect(mockedClearUserData).toHaveBeenCalledWith('browser-local');
     expect(deleteAccount).not.toHaveBeenCalled();
     expect(screen.getByRole('menu', { name: 'Account' })).toBeInTheDocument();
   });
@@ -210,12 +307,12 @@ describe('account deletion', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
 
     await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
-    expect(mockedClearUserData).toHaveBeenCalledWith(ana.id);
+    expect(mockedClearUserData).toHaveBeenCalledWith('browser-local');
     expect(mockedClearUserData.mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(deleteAccount).mock.invocationCallOrder[0]!,
     );
     await vi.waitFor(() =>
-      expect(mockedSetLocalUser).toHaveBeenLastCalledWith(null),
+      expect(mockedSetLinkedUser).toHaveBeenLastCalledWith(null),
     );
     expect(
       await screen.findByText('Capture thoughts in seconds.'),

@@ -128,10 +128,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('setLocalUser', () => {
-  it('keeps guest notes separate from each signed-in account', async () => {
+describe('setLinkedUser', () => {
+  it('uses the same browser database for guest and linked notes', async () => {
     const store = await loadStore();
-    store.setLocalUser(null);
     const guestOperation = store.listGroups();
     const worker = FakeWorker.instances[0]!;
     expect(worker.posted[0]!.userId).toBe('browser-local');
@@ -142,40 +141,34 @@ describe('setLocalUser', () => {
     });
     await guestOperation;
 
-    store.setLocalUser('user-1');
-    const firstAccountOperation = store.listGroups();
-    expect(worker.posted[1]!.userId).toBe('user-1');
+    store.setLinkedUser('user-1');
+    const linkedOperation = store.listGroups();
+    expect(worker.posted[1]!.userId).toBe('browser-local');
     expect(worker.posted[1]).not.toHaveProperty('legacyUserId');
     worker.respond({
       requestId: worker.posted[1]!.requestId,
       ok: true,
       result: [],
     });
-    await firstAccountOperation;
+    await linkedOperation;
 
-    store.setLocalUser('user-2');
-    const secondAccountOperation = store.listGroups();
-    expect(worker.posted[2]!.userId).toBe('user-2');
-    expect(worker.posted[2]).not.toHaveProperty('legacyUserId');
+    store.setLinkedUser(null);
+    const unlinkedOperation = store.listGroups();
+    expect(worker.posted[2]!.userId).toBe('browser-local');
     worker.respond({
       requestId: worker.posted[2]!.requestId,
       ok: true,
       result: [],
     });
-    await secondAccountOperation;
+    await unlinkedOperation;
   });
 
-  it('waits for auth restoration before selecting the database', async () => {
+  it('does not wait for auth before selecting the database', async () => {
     const store = await loadStore();
     const operation = store.listGroups();
 
-    expect(FakeWorker.instances).toHaveLength(0);
-
-    store.setLocalUser('user-1');
-    await vi.waitFor(() => expect(FakeWorker.instances).toHaveLength(1));
-
     const worker = FakeWorker.instances[0]!;
-    expect(worker.posted[0]!.userId).toBe('user-1');
+    expect(worker.posted[0]!.userId).toBe('browser-local');
     worker.respond({
       requestId: worker.posted[0]!.requestId,
       ok: true,
@@ -188,7 +181,7 @@ describe('setLocalUser', () => {
 describe('database identity', () => {
   it('reuses the browser database identity after the store is reloaded', async () => {
     const firstStore = await loadStore();
-    firstStore.setLocalUser('user-1');
+    firstStore.setLinkedUser('user-1');
     const firstOperation = firstStore.listGroups();
     const firstWorker = FakeWorker.instances[0]!;
     const databaseId = firstWorker.posted[0]!.userId;
@@ -202,12 +195,12 @@ describe('database identity', () => {
     vi.resetModules();
     FakeWorker.instances = [];
     const reloadedStore = await loadStore();
-    reloadedStore.setLocalUser('user-1');
+    reloadedStore.setLinkedUser('user-1');
     const reloadedOperation = reloadedStore.listGroups();
     const reloadedWorker = FakeWorker.instances[0]!;
 
-    expect(databaseId).toBe('user-1');
-    expect(reloadedWorker.posted[0]!.userId).toBe('user-1');
+    expect(databaseId).toBe('browser-local');
+    expect(reloadedWorker.posted[0]!.userId).toBe('browser-local');
     reloadedWorker.respond({
       requestId: reloadedWorker.posted[0]!.requestId,
       ok: true,
@@ -218,9 +211,9 @@ describe('database identity', () => {
 });
 
 describe('worker requests', () => {
-  it('sends createNote for the signed-in user and resolves the result', async () => {
+  it('sends createNote for the linked user and resolves the result', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
     const note = {
       id: 'note-1',
       content: 'buy coffee',
@@ -233,7 +226,7 @@ describe('worker requests', () => {
     const worker = FakeWorker.instances[0]!;
     expect(worker.posted).toHaveLength(1);
     expect(worker.posted[0]).toMatchObject({
-      userId: 'user-1',
+      userId: 'browser-local',
       op: 'createNote',
       content: 'buy coffee @home',
     });
@@ -251,7 +244,7 @@ describe('worker forwarding', () => {
   for (const { name, run, operation } of forwardedOperations) {
     it(`forwards ${name} to the worker`, async () => {
       const store = await loadStore();
-      store.setLocalUser('user-1');
+      store.setLinkedUser('user-1');
 
       const pending = run(store);
       const worker = FakeWorker.instances[0]!;
@@ -270,7 +263,7 @@ describe('worker forwarding', () => {
 describe('worker responses', () => {
   it('rejects with the error the worker reports', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     const pending = store.updateNote('missing', 'tea @work');
     const worker = FakeWorker.instances[0]!;
@@ -285,7 +278,7 @@ describe('worker responses', () => {
 
   it('reuses one worker for later operations', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     const first = store.listGroups();
     FakeWorker.instances[0]!.respond({
@@ -317,9 +310,9 @@ describe('mutation notifications', () => {
     });
   }
 
-  it('notifies the listener with the note id after a signed-in mutation', async () => {
+  it('notifies the listener with the note id after a linked mutation', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
     const notified: string[] = [];
     store.setMutationSync((noteId) => notified.push(noteId));
     const note = {
@@ -339,7 +332,7 @@ describe('mutation notifications', () => {
 
   it('stays silent for the anonymous workspace', async () => {
     const store = await loadStore();
-    store.setLocalUser(null);
+    store.setLinkedUser(null);
     const notified: string[] = [];
     store.setMutationSync((noteId) => notified.push(noteId));
 
@@ -352,7 +345,7 @@ describe('mutation notifications', () => {
 
   it('notifies after a delete with the deleted note id', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
     const notified: string[] = [];
     store.setMutationSync((noteId) => notified.push(noteId));
 
@@ -367,7 +360,7 @@ describe('mutation notifications', () => {
 describe('applyServerNotes notifications', () => {
   it('notifies notes-changed subscribers after server notes land', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
     const listener = vi.fn();
     store.subscribeNotesChanged(listener);
 
@@ -396,7 +389,7 @@ describe('group deletion notifications', () => {
 
   it('notifies once per affected note', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
     const notified: string[] = [];
     store.setMutationSync((noteId) => notified.push(noteId));
 
@@ -409,7 +402,7 @@ describe('group deletion notifications', () => {
 
   it('stays silent for the anonymous workspace', async () => {
     const store = await loadStore();
-    store.setLocalUser(null);
+    store.setLinkedUser(null);
     const notified: string[] = [];
     store.setMutationSync((noteId) => notified.push(noteId));
 
@@ -424,7 +417,7 @@ describe('group deletion notifications', () => {
 describe('worker failures', () => {
   it('rejects every pending operation when the worker crashes', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     const pending = store.createNote('buy coffee @home');
     FakeWorker.instances[0]!.crash();
@@ -434,7 +427,7 @@ describe('worker failures', () => {
 
   it('starts a fresh worker after a crash', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     store.createNote('buy coffee @home').catch(() => undefined);
     FakeWorker.instances[0]!.crash();
@@ -453,7 +446,7 @@ describe('worker failures', () => {
       },
     );
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     await expect(store.listGroups()).rejects.toThrow(
       'Local storage is unavailable',
@@ -462,7 +455,7 @@ describe('worker failures', () => {
 
   it('rejects when posting to the worker fails', async () => {
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     const first = store.listGroups();
     const worker = FakeWorker.instances[0]!;
@@ -484,7 +477,7 @@ describe('follower routing', () => {
   it('relays requests through the shared worker and resolves responses', async () => {
     FakeSharedWorker.nextIsLeader = false;
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     const pending = store.listGroups();
 
@@ -495,7 +488,7 @@ describe('follower routing', () => {
     }
     expect(request.request).toMatchObject({
       op: 'listGroups',
-      userId: 'user-1',
+      userId: 'browser-local',
     });
     expect(FakeWorker.instances).toHaveLength(0);
 
@@ -511,7 +504,7 @@ describe('follower routing', () => {
   it('rejects pending writes when a new leader takes over', async () => {
     FakeSharedWorker.nextIsLeader = false;
     const store = await loadStore();
-    store.setLocalUser('user-1');
+    store.setLinkedUser('user-1');
 
     const pending = store.createNote('buy coffee @home');
 

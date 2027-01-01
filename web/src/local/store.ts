@@ -16,7 +16,7 @@ import { PROTOCOL_PROBE_RESULT, STORAGE_UNAVAILABLE } from './protocol';
 
 export type { Group, GroupWithCount, Note };
 
-const BROWSER_DATABASE_ID = 'browser-local';
+export const BROWSER_DATABASE_ID = 'browser-local';
 
 // The SAH pool can only live in a dedicated worker (SyncAccessHandles do
 // not exist in SharedWorkerGlobalScope), and it exclusively locks its files,
@@ -32,11 +32,9 @@ function makeTabId(): string {
 
 const tabId = makeTabId();
 
-let currentUserId: string | null = null;
-let resolveInitialUser: ((userId: string | null) => void) | null = null;
-let initialUser: Promise<string | null> | null = new Promise((resolve) => {
-  resolveInitialUser = resolve;
-});
+// The linked sync account, if any. It gates sync notifications only — it
+// never selects the database, which is always the one local database.
+let linkedUserId: string | null = null;
 let shared: SharedWorker | null = null;
 let worker: Worker | null = null;
 let role: 'unknown' | 'leader' | 'follower' = 'unknown';
@@ -54,12 +52,10 @@ const pending = new Map<
 // Leader only: dedicated-worker request id -> the tab that asked for it.
 const forwarded = new Map<number, { tabId: string; requestId: number }>();
 
-// Keep anonymous notes separate from account-specific local databases.
-export function setLocalUser(userId: string | null): void {
-  currentUserId = userId;
-  resolveInitialUser?.(userId);
-  resolveInitialUser = null;
-  initialUser = null;
+// Records the signed-in user whose account local notes sync to, if any.
+// Set by the auth provider on sign-in and sign-out; never persisted.
+export function setLinkedUser(userId: string | null): void {
+  linkedUserId = userId;
 }
 
 function storageError(): Error {
@@ -414,19 +410,7 @@ function callAsAttempt<T>(
 }
 
 function call<T>(operation: LocalOperation): Promise<T> {
-  const resolvingUser = initialUser;
-  if (resolvingUser) {
-    return resolvingUser.then((userId) => callWithUser(operation, userId));
-  }
-
-  return callWithUser(operation, currentUserId);
-}
-
-function callWithUser<T>(
-  operation: LocalOperation,
-  localUserId: string | null,
-): Promise<T> {
-  return callAs(localUserId ?? BROWSER_DATABASE_ID, operation);
+  return callAs(BROWSER_DATABASE_ID, operation);
 }
 
 // The sync engine registers a fire-and-forget handler here; the store stays
@@ -438,8 +422,8 @@ export function setMutationSync(
 }
 
 function notifyMutation(noteId: string): void {
-  // The anonymous workspace never syncs.
-  if (currentUserId !== null) {
+  // Notes while signed out never sync.
+  if (linkedUserId !== null) {
     mutationSync?.(noteId);
   }
 }
@@ -447,7 +431,7 @@ function notifyMutation(noteId: string): void {
 export { subscribeNotesChanged } from './notes-changed';
 
 function databaseUserId(): string {
-  return currentUserId ?? BROWSER_DATABASE_ID;
+  return BROWSER_DATABASE_ID;
 }
 
 setNotesChangedUserIdProvider(databaseUserId);
@@ -505,9 +489,9 @@ export async function applyServerNotes(notes: SyncNote[]): Promise<void> {
   broadcastNotesChanged();
 }
 
-// Addressed to a user directly, like the deletion flow needs: the account's
-// local database is wiped before the store switches to the anonymous
-// workspace, so the wipe must not depend on the current user.
+// Addressed to a database directly, like the deletion flow needs: the local
+// database is wiped before the account is deleted, so the wipe must not
+// depend on the current user.
 export async function clearUserData(userId: string): Promise<void> {
   const probe: unknown = await callAs<unknown>(userId, {
     op: 'protocolProbe',
@@ -519,4 +503,10 @@ export async function clearUserData(userId: string): Promise<void> {
     throw storageError();
   }
   await callAs(userId, { op: 'clearUserData' });
+}
+
+// One-time upgrade: merges a pre-refactor per-account database file into the
+// single local database. A no-op when no legacy file exists.
+export function migrateLegacyUser(userId: string): Promise<void> {
+  return call({ op: 'migrateLegacyUser', legacyUserId: userId });
 }

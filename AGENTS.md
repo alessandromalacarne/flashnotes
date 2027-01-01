@@ -93,13 +93,15 @@ Feature modules under `api/src/<feature>/`, each with `*.module.ts`, `*.controll
 - `truncateAll()` must clear `User` (its `SyncNote`/`SyncState` rows cascade).
 - Cookie is `Secure`/`__Host-` only when `NODE_ENV=production`. The e2e config pins `NODE_ENV=test` so supertest sends the plain `sid` cookie over HTTP.
 - Emails are trimmed in the DTO, then NFC-normalized and lowercased in `UsersRepository` — prevents duplicate accounts from unicode variants.
-- Sessions are in-memory: restarting the API signs everyone out.
+- Sessions are in-memory: restarting the API signs everyone out. Sync notes are user-scoped; the browser's local database is the primary notes store and syncs to the signed-in account. One person per browser profile is assumed: signing into a different account merges the local notes into it without prompting.
 
 ### Notes, groups and the shared core
 
-`core/src/group-parser.ts` is the source of truth for markers. Only markers at the end count (`buy coffee @home` yes; `@home buy coffee` no), names are lowercased and deduplicated, and the body is stored without them. `core/src/parse-note.ts` holds the validation order and the exact error messages — the API maps them to `BadRequestException` (400) and the web composer renders them, so the wording is a contract. Limits and the auth limits live in `core/src/note-limits.ts` and `core/src/auth-limits.ts`; the DTOs, the SQLite store and the sign-up form all read them from `@flashnotes/core`.
+`core/src/group-parser.ts` is the source of truth for markers. Only markers at the end count (`buy coffee @home` yes; `@home buy coffee` no), names are lowercased and deduplicated, and the body is stored without them. `core/src/parse-note.ts` holds the validation order and the exact error messages — the web composer renders them, so the wording is a contract. Limits and the auth limits live in `core/src/note-limits.ts` and `core/src/auth-limits.ts`; the DTOs, the SQLite store and the sign-up form all read them from `@flashnotes/core`.
 
-`core` is a real package (`core/package.json`, `exports` → `dist`). `api` and `web` depend on it with `file:../core`, so it must be built (`npm run build` in `core/`) before either package typechecks, tests or builds — CI builds it before the api/web ladders. On update/delete, orphan groups are removed inside the same transaction by each store.
+The server mounts only auth and sync: there are no server-side notes/groups routes. Notes and groups live in the browser-local SQLite database (`web/src/local/`) and reach the server only as `SyncNote` payloads via `POST /sync` while signed in.
+
+`core` is a real package (`core/package.json`, `exports` → `dist`). `api` and `web` depend on it with `file:../core`, so it must be built (`npm run build` in `core/`) before either package typechecks, tests or builds — CI builds it before the api/web ladders. On update/delete, orphan groups are removed inside the same transaction by the local store.
 
 ## Web architecture
 

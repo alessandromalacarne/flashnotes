@@ -54,7 +54,9 @@ export class UsersRepository {
   }
 
   async deleteWithRelations(id: string): Promise<void> {
-    // SyncNote and SyncState rows cascade with the user.
+    // No explicit SyncNote/SyncState deletes needed: both relations are
+    // declared onDelete: Cascade in schema.prisma, so deleting the user
+    // row removes its sync rows in the same statement.
     await this.prisma.user.delete({ where: { id } });
   }
 }
