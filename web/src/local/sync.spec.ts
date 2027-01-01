@@ -126,6 +126,17 @@ describe('initialSync', () => {
     expect(listener).not.toHaveBeenCalledWith(true);
   });
 
+  it('reports a failure to read local notes and rethrows it', async () => {
+    mockedReadAllNotes.mockRejectedValue(new Error('database closed'));
+    const listener = vi.fn();
+    setSyncStatusListener(listener);
+
+    await expect(initialSync()).rejects.toThrow('database closed');
+    setSyncStatusListener(null);
+
+    expect(listener).toHaveBeenCalledWith(true);
+  });
+
   it('rethrows API failures so callers decide how to report them', async () => {
     mockedReadAllNotes.mockResolvedValue([syncNote('note-1')]);
     mockedPush.mockRejectedValue(new Error('Network unreachable'));

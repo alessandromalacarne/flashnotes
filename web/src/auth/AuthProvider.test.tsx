@@ -231,6 +231,28 @@ describe('signing out during sync startup', () => {
   });
 });
 
+describe('legacy migration failure reporting', () => {
+  it('surfaces a failed legacy migration instead of swallowing it', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ana);
+    mockedMigrateLegacyUser.mockRejectedValue(new Error('OPFS unavailable'));
+    const logged = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    renderApp('/app');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /previous version/i,
+    );
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining('legacy'),
+      expect.any(Error),
+    );
+    logged.mockRestore();
+    // Syncing the main database still proceeds after the failed migration.
+    await vi.waitFor(() => expect(pushSync).toHaveBeenCalledWith([]));
+  });
+});
+
 describe('sync failure reporting', () => {
   it('surfaces a failed sync instead of staying silent', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(ana);
