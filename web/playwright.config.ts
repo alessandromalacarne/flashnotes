@@ -44,8 +44,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    // Anonymous workspace: getCurrentUser() tolerates a missing API
-    // (fetch failure -> setLocalUser(null)), so no Postgres is needed.
+    // Anonymous workspace: getCurrentUser() tolerates a missing API, and
+    // local notes never wait on it, so no Postgres is needed.
     command:
       'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173/',
